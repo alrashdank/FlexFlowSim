@@ -213,6 +213,35 @@ class LeastUtilisedPolicy(BasePolicy):
         return best_action
 
 
+class ProportionalRandomPolicy(BasePolicy):
+    """Static probabilistic routing, independent of the system state.
+
+    At every stage, server j is chosen with probability probs[stage][j];
+    by default the probabilities are proportional to the service rates
+    (1 / mean service time), which equalises server loads within a stage.
+    With Poisson arrivals and one decision per arrival this splits the
+    arrival stream into independent Poisson streams, which is the setting
+    used to verify the simulator against queueing theory.
+    """
+    name = "Proportional Random"
+
+    def __init__(self, env=None, seed=None, probs=None):
+        super().__init__(env)
+        self._rng = np.random.default_rng(seed)
+        if probs is None:
+            probs = []
+            for stage in env._stages:
+                rates = np.array([1.0 / float(s["service_time"]["mean"])
+                                  for s in stage["servers"]])
+                probs.append(rates / rates.sum())
+        self.probs = [np.asarray(p, dtype=float) for p in probs]
+        self._index = {route: a for a, route in enumerate(env._action_tuples)}
+
+    def predict(self, obs):
+        route = tuple(int(self._rng.choice(len(p), p=p)) for p in self.probs)
+        return self._index[route]
+
+
 # ═══════════════════════════════════════════════════════════════════
 # REGISTRY
 # ═══════════════════════════════════════════════════════════════════
@@ -226,6 +255,13 @@ BASELINE_POLICIES = {
     "LPT": LPTPolicy,
     "CostMinimising": CostMinimisingPolicy,
     "LeastUtilised": LeastUtilisedPolicy,
+}
+
+
+# Additional policies used in the revision experiments. They are kept out
+# of BASELINE_POLICIES so the published evaluation workflow is unchanged.
+EXTRA_POLICIES = {
+    "ProportionalRandom": ProportionalRandomPolicy,
 }
 
 

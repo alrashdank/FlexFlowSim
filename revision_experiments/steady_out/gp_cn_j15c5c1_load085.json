@@ -1,0 +1,172 @@
+{
+ "chosen": {
+  "expression": "add(mul(add(n, 1.0), n), mul(mul(mul(8.0, s), m), e))",
+  "tuning_score": -25.931739614892866,
+  "selection_score": -26.931518815298762
+ },
+ "finalists": [
+  {
+   "expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "tuning_score": -25.79824262539057,
+   "selection_score": -27.03442193068643
+  },
+  {
+   "expression": "add(mul(add(n, s), m), mul(mul(mul(8.0, s), m), e))",
+   "tuning_score": -25.91096585475097,
+   "selection_score": -27.401243865283593
+  },
+  {
+   "expression": "add(n, mul(mul(s, m), e))",
+   "tuning_score": -25.941092999453975,
+   "selection_score": -27.134408343656908
+  },
+  {
+   "expression": "add(mul(add(n, 1.0), n), mul(mul(mul(8.0, s), m), e))",
+   "tuning_score": -25.931739614892866,
+   "selection_score": -26.931518815298762
+  },
+  {
+   "expression": "add(mul(add(n, add(n, m)), mul(mul(n, m), e)), mul(mul(m, mul(mul(mul(8.0, s), m), e)), e))",
+   "tuning_score": -25.959246241273483,
+   "selection_score": -27.292774678094975
+  }
+ ],
+ "history": [
+  {
+   "generation": 0,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 40
+  },
+  {
+   "generation": 1,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 65
+  },
+  {
+   "generation": 2,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 85
+  },
+  {
+   "generation": 3,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 109
+  },
+  {
+   "generation": 4,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 133
+  },
+  {
+   "generation": 5,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 157
+  },
+  {
+   "generation": 6,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 184
+  },
+  {
+   "generation": 7,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 210
+  },
+  {
+   "generation": 8,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 234
+  },
+  {
+   "generation": 9,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 259
+  },
+  {
+   "generation": 10,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 283
+  },
+  {
+   "generation": 11,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 311
+  },
+  {
+   "generation": 12,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 343
+  },
+  {
+   "generation": 13,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 373
+  },
+  {
+   "generation": 14,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 403
+  },
+  {
+   "generation": 15,
+   "best_score": -25.79824262539057,
+   "best_size": 13,
+   "best_expression": "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))",
+   "distinct_evaluated": 429
+  }
+ ],
+ "settings": {
+  "population": 40,
+  "generations": 15,
+  "tournament": 3,
+  "p_crossover": 0.8,
+  "p_mutation": 0.15,
+  "max_height": 5,
+  "elite": 2,
+  "size_penalty_per_node": 0.002,
+  "seeded_expressions": [
+   "n",
+   "add(mul(n, m), m)",
+   "add(mul(n, m), mul(m, add(1.0, mul(0.5, c))))",
+   "mul(e, m)",
+   "add(mul(add(n, 1.0), m), mul(mul(mul(1.0, s), m), e))",
+   "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))"
+  ],
+  "random_seed": 2026,
+  "tuning_replications": 4,
+  "selection_replications": 8
+ },
+ "distinct_expressions_evaluated": 429,
+ "simulated_arrivals_for_tuning": 2557095.357134189,
+ "minutes": 10.916951100031534
+}

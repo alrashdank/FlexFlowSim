@@ -1,0 +1,98 @@
+[
+ {
+  "topology": "electronics",
+  "load": 0.7,
+  "rule": "ShortestQueue",
+  "horizon_min": 6000,
+  "mser5_truncation_min": 1600,
+  "mean_wip_second_half": 5.720166666666667
+ },
+ {
+  "topology": "electronics",
+  "load": 0.7,
+  "rule": "ProportionalRandom",
+  "horizon_min": 6000,
+  "mser5_truncation_min": 405,
+  "mean_wip_second_half": 7.446833333333333
+ },
+ {
+  "topology": "electronics",
+  "load": 0.85,
+  "rule": "ShortestQueue",
+  "horizon_min": 8000,
+  "mser5_truncation_min": 1375,
+  "mean_wip_second_half": 8.781716666666668
+ },
+ {
+  "topology": "electronics",
+  "load": 0.85,
+  "rule": "ProportionalRandom",
+  "horizon_min": 8000,
+  "mser5_truncation_min": 1850,
+  "mean_wip_second_half": 14.300458333333333
+ },
+ {
+  "topology": "electronics",
+  "load": 0.95,
+  "rule": "ShortestQueue",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 2405,
+  "mean_wip_second_half": 19.22695
+ },
+ {
+  "topology": "electronics",
+  "load": 0.95,
+  "rule": "ProportionalRandom",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 5055,
+  "mean_wip_second_half": 38.48351333333333
+ },
+ {
+  "topology": "bakery",
+  "load": 0.7,
+  "rule": "ShortestQueue",
+  "horizon_min": 6000,
+  "mser5_truncation_min": 160,
+  "mean_wip_second_half": 2.7412666666666663
+ },
+ {
+  "topology": "bakery",
+  "load": 0.7,
+  "rule": "ProportionalRandom",
+  "horizon_min": 6000,
+  "mser5_truncation_min": 435,
+  "mean_wip_second_half": 3.5899666666666668
+ },
+ {
+  "topology": "bakery",
+  "load": 0.85,
+  "rule": "ShortestQueue",
+  "horizon_min": 8000,
+  "mser5_truncation_min": 2715,
+  "mean_wip_second_half": 5.039666666666666
+ },
+ {
+  "topology": "bakery",
+  "load": 0.85,
+  "rule": "ProportionalRandom",
+  "horizon_min": 8000,
+  "mser5_truncation_min": 1395,
+  "mean_wip_second_half": 7.385449999999999
+ },
+ {
+  "topology": "bakery",
+  "load": 0.95,
+  "rule": "ShortestQueue",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 9235,
+  "mean_wip_second_half": 14.530393333333333
+ },
+ {
+  "topology": "bakery",
+  "load": 0.95,
+  "rule": "ProportionalRandom",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 9995,
+  "mean_wip_second_half": 21.920536666666667
+ }
+]

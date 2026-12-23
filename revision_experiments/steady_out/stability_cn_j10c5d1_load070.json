@@ -1,0 +1,35 @@
+{
+ "RoundRobin": {
+  "static_max_machine_load": 0.8633310287728642,
+  "completion_fraction": 1.0,
+  "stable": true
+ },
+ "Random": {
+  "static_max_machine_load": 0.8633310287728642,
+  "completion_fraction": 1.0,
+  "stable": true
+ },
+ "FastServerFirst": {
+  "static_max_machine_load": 1.7266535221365837,
+  "completion_fraction": 0.5351529660813436,
+  "stable": false
+ },
+ "SPT": {
+  "static_max_machine_load": 1.7266535221365837,
+  "completion_fraction": 0.5351529660813436,
+  "stable": false
+ },
+ "LPT": {
+  "static_max_machine_load": 2.5899930863185925,
+  "completion_fraction": 0.2609193287766733,
+  "stable": false
+ },
+ "CostMinimising": {
+  "static_max_machine_load": 2.5899930863185925,
+  "completion_fraction": 0.2609193287766733,
+  "stable": false
+ },
+ "ProportionalRandom": {
+  "static_max_machine_load": 0.699996279705888
+ }
+}

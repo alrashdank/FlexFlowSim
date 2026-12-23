@@ -1,0 +1,5 @@
+throughput_rate  theory    0.1067  estimate    0.1066  rel.err -0.022%  z -0.31
+time_avg_wip     theory   10.2018  estimate   10.2345  rel.err +0.321%  z +0.98
+lead_time        theory   95.6420  estimate   95.9598  rel.err +0.332%  z +1.13
+cost_rate        theory    7.5805  estimate    7.5844  rel.err +0.051%  z +0.53
+utilisation rel.err %: [-0.063 -0.064  0.054 -0.081 -0.175 -0.021 -0.021]

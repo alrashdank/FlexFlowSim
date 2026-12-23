@@ -33,6 +33,7 @@ Reference:
 """
 
 import json
+import math
 import warnings
 from itertools import product as cartesian_product
 from pathlib import Path
@@ -115,12 +116,42 @@ class FlexFlowSimEnv(gym.Env):
         Multiplicative scale for the scalarised reward (default 10.0).
     seed : int, optional
         Random seed.
+    decision_mode : {"interval", "arrival"}, optional
+        "interval" (default, the published behaviour): one action every dt
+        minutes, applied to every job arriving in that interval.
+        "arrival": one action per arriving job, taken at its arrival instant;
+        the complete route is still fixed at entry. Overrides the
+        "decision_mode" config key.
+    dedicated_arrival_rng : bool, optional
+        If True, inter-arrival times come from their own random stream, so
+        the arrival sequence for a given seed does not depend on the routing
+        policy. Default False (the published behaviour: one shared stream).
+        Overrides the "dedicated_arrival_rng" config key.
+    action_mode : {"flat", "factorised"}, optional
+        "flat" (default, the published behaviour): one discrete action per
+        complete route, so the action count is the product of the servers
+        per stage. "factorised": one choice per stage (MultiDiscrete), so the
+        action dimensions grow with the sum of the servers per stage. The
+        routing problem is the same in both: the complete route is fixed at
+        entry. Requires decision_mode="arrival". Overrides the "action_mode"
+        config key.
+    warmup, cooldown : float, optional
+        Measurement window, in minutes. Window statistics are collected only
+        on [warmup, max_time - cooldown): jobs are "measured" if they arrive
+        in the window, and the run continues through the cool-down so that
+        measured jobs can finish under normal congestion. Defaults 0 and 0
+        (window = whole run). Override the "measurement" config key
+        ({"warmup": w, "cooldown": c}). The window statistics are exact
+        time integrals and are returned in info["window"] at the end of the
+        run; they do not alter the simulation or the published metrics.
     """
 
     metadata = {"render_modes": []}
 
     def __init__(self, config, weights=(0.33, 0.33, 0.34),
-                 reward_scale=10.0, seed=None):
+                 reward_scale=10.0, seed=None,
+                 decision_mode=None, dedicated_arrival_rng=None,
+                 warmup=None, cooldown=None, action_mode=None):
         super().__init__()
 
         # Load config
@@ -166,6 +197,13 @@ class FlexFlowSimEnv(gym.Env):
         self._dt = float(self.cfg["dt"])
         self._max_queue = float(self.cfg["max_queue"])
         self._norm = [float(n) for n in self.cfg["norm_constants"]]
+        # Reward (opt-in). "submitted": the published three-term reward.
+        # "holding": minus (operating cost + holding_cost per job in the
+        # system), integrated since the previous decision and divided by
+        # reward_divisor. The default keeps the published behaviour.
+        self._reward_mode = self.cfg.get("reward_mode", "submitted")
+        self._holding_cost = float(self.cfg.get("holding_cost", 1.0))
+        self._reward_divisor = float(self.cfg.get("reward_divisor", 1000.0))
 
         # Per-server cost arrays (flat)
         self._processing_cost = np.zeros(self._total_servers)
@@ -179,6 +217,47 @@ class FlexFlowSimEnv(gym.Env):
         # RNG
         self._rng = np.random.default_rng(seed)
         self._current_action = 0
+
+        # Opt-in options (defaults reproduce the published behaviour)
+        mode = (decision_mode if decision_mode is not None
+                else self.cfg.get("decision_mode", "interval"))
+        self._decision_mode = str(mode).lower()
+        if self._decision_mode not in ("interval", "arrival"):
+            raise ValueError(f"Unknown decision_mode: {mode}")
+        dar = (dedicated_arrival_rng if dedicated_arrival_rng is not None
+               else self.cfg.get("dedicated_arrival_rng", False))
+        self._dedicated_arrival_rng = bool(dar)
+
+        amode = (action_mode if action_mode is not None
+                 else self.cfg.get("action_mode", "flat"))
+        self._action_mode = str(amode).lower()
+        if self._action_mode not in ("flat", "factorised"):
+            raise ValueError(f"Unknown action_mode: {amode}")
+        self._servers_per_stage = [len(st["servers"]) for st in self._stages]
+        self._route_index = {r: a for a, r in enumerate(self._action_tuples)}
+        if self._action_mode == "factorised":
+            if self._decision_mode != "arrival":
+                raise ValueError('action_mode="factorised" requires '
+                                 'decision_mode="arrival"')
+            self.action_space = spaces.MultiDiscrete(self._servers_per_stage)
+
+        meas = self.cfg.get("measurement", {})
+        self._warmup = float(warmup if warmup is not None else meas.get("warmup", 0.0))
+        self._cooldown = float(cooldown if cooldown is not None else meas.get("cooldown", 0.0))
+        if (self._warmup < 0 or self._cooldown < 0
+                or self._warmup + self._cooldown >= self._max_time):
+            raise ValueError("warmup and cooldown must be non-negative and "
+                             "leave a non-empty measurement window")
+        self._w_start = self._warmup
+        self._w_end = self._max_time - self._cooldown
+        # Stationarity diagnostic: the window is split into equal parts and
+        # the time-average work in process is kept for each (default 2).
+        self._w_parts = max(int(meas.get("parts", 2)), 1)
+        self._w_part = (self._w_end - self._w_start) / self._w_parts
+
+    @property
+    def decision_mode(self):
+        return self._decision_mode
 
     @property
     def n_stages(self):
@@ -227,6 +306,17 @@ class FlexFlowSimEnv(gym.Env):
         # Utilisation tracking
         self._busy_time = np.zeros(self._total_servers, dtype=np.float64)
 
+        # Measurement-window statistics (exact time integrals, per server)
+        self._win_t = [0.0] * self._total_servers
+        self._win_queue = [0.0] * self._total_servers
+        self._win_busy = [0.0] * self._total_servers
+        self._win_wip_part = [0.0] * self._w_parts   # work-in-process integral per part of the window
+        self._win_arrived = 0
+        self._win_departed = 0
+        self._win_completed = 0
+        self._win_lt_sum = 0.0
+        self._arrived_total = 0
+
         # Build service time samplers (must be rebuilt each reset for RNG state)
         self._samplers = {}
         for si, stage in enumerate(self._stages):
@@ -235,7 +325,21 @@ class FlexFlowSimEnv(gym.Env):
                 self._samplers[fi] = _make_sampler(srv["service_time"], self._rng)
 
         # Arrival sampler
-        self._arrival_sampler = _make_sampler(self._arrival_cfg, self._rng)
+        if self._dedicated_arrival_rng:
+            arrival_rng = np.random.default_rng(
+                int(self._rng.integers(0, 2**62)))
+        else:
+            arrival_rng = self._rng
+        self._arrival_sampler = _make_sampler(self._arrival_cfg, arrival_rng)
+
+        if self._decision_mode == "arrival":
+            # One decision per arriving job: run until the first arrival.
+            self._awaiting_decision = False
+            self._route_evt = None
+            self._decision_evt = self._simpy_env.event()
+            self._simpy_env.process(self._arrival_process_per_arrival())
+            self._advance_to_decision()
+            return self._get_obs(), self._get_info()
 
         # Start simulation
         self._simpy_env.process(self._arrival_process())
@@ -248,6 +352,9 @@ class FlexFlowSimEnv(gym.Env):
     # STEP
     # ─────────────────────────────────────────────────────────────
     def step(self, action):
+        if self._decision_mode == "arrival":
+            return self._step_per_arrival(action)
+
         self._current_action = int(action)
         t_start = self._simpy_env.now
         t_end = t_start + self._dt
@@ -264,8 +371,75 @@ class FlexFlowSimEnv(gym.Env):
         obs = self._get_obs()
         info = self._get_info()
         info["new_departures"] = new_departures
+        if truncated:
+            info["window"] = self.window_stats()
 
         return obs, reward, False, truncated, info
+
+    # ─────────────────────────────────────────────────────────────
+    # PER-ARRIVAL DECISIONS (opt-in, decision_mode="arrival")
+    # ─────────────────────────────────────────────────────────────
+    def _step_per_arrival(self, action):
+        """Route the job that is waiting at the entry, then advance the
+        simulation to the next arrival (or to max_time)."""
+        if self._action_mode == "factorised":
+            route = tuple(int(a) for a in np.asarray(action).ravel())
+        else:
+            self._current_action = int(action)
+            route = self._action_tuples[int(action)]
+        dep_before = self._departures
+
+        if self._awaiting_decision:
+            self._awaiting_decision = False
+            self._decision_evt = self._simpy_env.event()
+            self._route_evt.succeed(route)
+
+        reward = self._advance_to_decision()
+
+        truncated = self._simpy_env.now >= self._max_time
+        obs = self._get_obs()
+        info = self._get_info()
+        info["new_departures"] = self._departures - dep_before
+        if truncated:
+            info["window"] = self.window_stats()
+        return obs, reward, False, truncated, info
+
+    def _advance_to_decision(self):
+        """Advance until a job arrives and needs a route, or until max_time.
+
+        Costs and reward are accumulated on the same dt grid as the interval
+        mode (slices are additionally cut at arrival instants), so totals and
+        returns are comparable between the two modes.
+        """
+        reward = 0.0
+        dt = self._dt
+        sim = self._simpy_env
+        while not self._awaiting_decision:
+            t0 = sim.now
+            if t0 >= self._max_time:
+                break
+            t_tick = min((math.floor(t0 / dt + 1e-9) + 1) * dt, self._max_time)
+            dep_before = self._departures
+            tick = sim.timeout(max(t_tick - t0, 0.0))
+            sim.run(until=simpy.AnyOf(sim, [self._decision_evt, tick]))
+            dt_actual = sim.now - t0
+            if dt_actual > 0.0:
+                self._accumulate_costs(dt_actual)
+                reward += self._compute_reward(
+                    dt_actual, self._departures - dep_before)
+        return reward
+
+    def _arrival_process_per_arrival(self):
+        while True:
+            iat = self._arrival_sampler()
+            yield self._simpy_env.timeout(iat)
+            # Hand control to the agent at the arrival instant; the arriving
+            # job is not yet in any queue when the observation is taken.
+            self._route_evt = self._simpy_env.event()
+            self._awaiting_decision = True
+            self._decision_evt.succeed()
+            server_route = yield self._route_evt
+            self._simpy_env.process(self._entity_process(server_route))
 
     # ─────────────────────────────────────────────────────────────
     # SIMPY PROCESSES
@@ -277,26 +451,116 @@ class FlexFlowSimEnv(gym.Env):
             server_route = self._action_tuples[self._current_action]
             self._simpy_env.process(self._entity_process(server_route))
 
+    _stage_router = None
+
+    def set_stage_router(self, fn):
+        """Reference experiments only. With fn(stage_idx) -> local server
+        index, the server is chosen when the job reaches each stage, on the
+        state at that moment, instead of following the route fixed at entry.
+        The default (None) keeps the published behaviour."""
+        self._stage_router = fn
+
     def _entity_process(self, server_route):
         """Entity flows through stages sequentially, using the pre-assigned server at each stage."""
         arrival_time = self._simpy_env.now
+        self._arrived_total += 1
+        measured = self._w_start <= arrival_time < self._w_end
+        if measured:
+            self._win_arrived += 1
 
         for stage_idx, local_srv_idx in enumerate(server_route):
+            if self._stage_router is not None:
+                local_srv_idx = self._stage_router(stage_idx)
             fi = self._flat_idx[(stage_idx, local_srv_idx)]
 
+            self._win_flush(fi)
             self._queue_len[fi] += 1
             with self._resources[fi].request() as req:
                 yield req
+                self._win_flush(fi)
                 self._queue_len[fi] -= 1
                 self._in_service[fi] += 1
                 svc_time = self._samplers[fi]()
                 yield self._simpy_env.timeout(svc_time)
+                self._win_flush(fi)
                 self._in_service[fi] -= 1
 
         # Departure (after last stage)
         self._departures += 1
         self._lt_sum += self._simpy_env.now - arrival_time
         self._lt_count += 1
+        now = self._simpy_env.now
+        if self._w_start <= now < self._w_end:
+            self._win_departed += 1
+        if measured:
+            self._win_completed += 1
+            self._win_lt_sum += now - arrival_time
+
+    # ─────────────────────────────────────────────────────────────
+    # MEASUREMENT WINDOW (exact, event-driven; does not affect the run)
+    # ─────────────────────────────────────────────────────────────
+    def _win_flush(self, fi):
+        """Integrate server fi's queue length and busy state up to now,
+        restricted to the measurement window. Call before changing them."""
+        now = self._simpy_env.now
+        a = self._win_t[fi] if self._win_t[fi] > self._w_start else self._w_start
+        b = now if now < self._w_end else self._w_end
+        if b > a:
+            self._win_queue[fi] += self._queue_len[fi] * (b - a)
+            if self._in_service[fi] > 0:
+                self._win_busy[fi] += b - a
+            w = self._queue_len[fi] + (1.0 if self._in_service[fi] > 0 else 0.0)
+            if w:
+                k = min(int((a - self._w_start) / self._w_part), self._w_parts - 1)
+                while True:
+                    edge = self._w_start + (k + 1) * self._w_part
+                    if b <= edge or k == self._w_parts - 1:
+                        self._win_wip_part[k] += w * (b - a)
+                        break
+                    self._win_wip_part[k] += w * (edge - a)
+                    a = edge
+                    k += 1
+        self._win_t[fi] = now
+
+    def window_stats(self):
+        """Statistics for the measurement window [warmup, max_time - cooldown).
+
+        Time averages are exact integrals of the piecewise-constant state.
+        "lead_time" is the mean over measured jobs (those arriving in the
+        window) that have departed so far; "completion_fraction" says how
+        many of them that is.
+        """
+        for fi in range(self._total_servers):
+            self._win_flush(fi)
+        now = self._simpy_env.now
+        length = max(min(now, self._w_end) - self._w_start, 1e-9)
+        busy = np.array(self._win_busy)
+        queue = np.array(self._win_queue)
+        proc = float(busy @ self._processing_cost)
+        idle = float((length - busy) @ self._idle_cost)
+        wait = self._waiting_cost * float(queue.sum())
+        cost = proc + idle + wait
+        done = self._win_completed
+        # Stationarity diagnostic: time-average work in process in each part
+        # of the window (defined once the window has ended).
+        ended = now >= self._w_end
+        parts = [float(x / max(self._w_part, 1e-9)) if ended else float("nan") for x in self._win_wip_part]
+        return {
+            "wip_parts": parts,
+            "start": self._w_start, "end": self._w_end, "length": length,
+            "arrived": self._win_arrived,
+            "departed": self._win_departed,
+            "completed": done,
+            "completion_fraction": done / max(self._win_arrived, 1),
+            "lead_time": self._win_lt_sum / done if done else 0.0,
+            "throughput_rate": self._win_departed / length,
+            "cost": cost, "cost_rate": cost / length,
+            "processing_cost": proc, "idle_cost": idle, "waiting_cost": wait,
+            "cost_per_unit": cost / max(self._win_departed, 1),
+            "time_avg_wip": float((queue.sum() + busy.sum()) / length),
+            "utilisation": (busy / length).tolist(),
+            "time_avg_queue": (queue / length).tolist(),
+        }
 
     # ─────────────────────────────────────────────────────────────
     # COST & UTILISATION
@@ -329,6 +593,9 @@ class FlexFlowSimEnv(gym.Env):
 
         # WIP (instantaneous)
         wip = np.sum(self._queue_len) + np.sum(np.minimum(self._in_service, 1.0))
+
+        if self._reward_mode == "holding":
+            return float(-(cost_rate + self._holding_cost * wip) * dt / self._reward_divisor)
 
         # Normalised components
         r_cost = -(cost_rate * dt) / max(norm[0], 1e-9)
@@ -375,6 +642,8 @@ class FlexFlowSimEnv(gym.Env):
             "total_departed": self._departures,
             "avg_lead_time": avg_lt,
             "lt_count": self._lt_count,
+            "wip": float(np.sum(self._queue_len) + np.sum(self._in_service)),
+            "arrived": self._arrived_total,
             "sim_time": self._simpy_env.now,
             "utilisation": util,
             "stage_utilisation": stage_util,

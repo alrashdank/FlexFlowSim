@@ -1,0 +1,56 @@
+[
+ {
+  "topology": "j10c5c1",
+  "load": 0.85,
+  "rule": "ShortestQueue",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 640,
+  "mser5_truncation_half_horizon": 1630,
+  "mean_wip_second_half": 15.400906666666666
+ },
+ {
+  "topology": "j10c5c1",
+  "load": 0.85,
+  "rule": "ProportionalRandom",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 2200,
+  "mser5_truncation_half_horizon": 2240,
+  "mean_wip_second_half": 16.951616666666663
+ },
+ {
+  "topology": "j15c5c1",
+  "load": 0.85,
+  "rule": "ShortestQueue",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 1525,
+  "mser5_truncation_half_horizon": 575,
+  "mean_wip_second_half": 19.532323333333334
+ },
+ {
+  "topology": "j15c5c1",
+  "load": 0.85,
+  "rule": "ProportionalRandom",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 1500,
+  "mser5_truncation_half_horizon": 1500,
+  "mean_wip_second_half": 20.039233333333335
+ },
+ {
+  "topology": "j10c5d1",
+  "load": 0.85,
+  "rule": "ShortestQueue",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 2025,
+  "mser5_truncation_half_horizon": 2025,
+  "mean_wip_second_half": 39.331046666666666
+ },
+ {
+  "topology": "j10c5d1",
+  "load": 0.85,
+  "rule": "ProportionalRandom",
+  "horizon_min": 20000,
+  "mser5_truncation_min": 2250,
+  "mser5_truncation_half_horizon": 2180,
+  "mean_wip_second_half": 34.93608333333333
+ }
+]

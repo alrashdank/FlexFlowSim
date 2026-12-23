@@ -1,0 +1,9 @@
+check,kind,n,max_abs_rel_error_pct,mean_rel_error_pct,in_pooled_ci,experiment_ci_coverage
+A Jackson (exponential service),cost_rate,3,0.5319671651397176,-0.2632564304293326,2,0.9500000000000001
+A Jackson (exponential service),lead_time,3,1.6174253473169435,-0.8806385794064434,1,0.9499999999999998
+A Jackson (exponential service),mean queue,21,4.0345038746747255,-0.6438555182861538,20,0.9428571428571428
+A Jackson (exponential service),throughput_rate,3,0.16787500000001782,-0.031481250000011875,3,0.9666666666666667
+A Jackson (exponential service),time_avg_wip,3,1.53780561187779,-0.8679453526661423,2,0.9166666666666666
+A Jackson (exponential service),utilisation,21,0.7155688362441928,-0.05722422809757029,19,0.9619047619047618
+B M/G/1 stage 1 (published service times),mean queue,4,1.0540003395372575,0.1534308673297587,4,0.9624999999999999
+B M/G/1 stage 1 (published service times),utilisation,4,0.35513827343205345,0.06455303110431607,3,0.9624999999999999
