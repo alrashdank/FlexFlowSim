@@ -7,6 +7,14 @@ The whole experiment grid of the revision in one resumable script (T-26-0724).
     python revision_experiments/run_grid.py --procs 4 --stages learn --seeds 42     # one training seed first
     python revision_experiments/run_grid.py --procs 4                 # everything, in order
 
+Information level: --info queue (default) or --info committed. With "committed"
+the observation also holds, per machine, the jobs already routed to it that
+are still at an earlier stage (measure.INFO). The two levels are two separate
+grids with the same code, cells, seeds and protocol; the warm-up study and the
+ablation of the training protocol are run once, at the level "queue". Run both:
+    python revision_experiments/run_grid.py --procs 4 --info committed
+    python revision_experiments/run_grid.py --procs 4 --info queue
+
 Stages, in the order they run:
     check      tests of the code; library versions written to environment.json
     warmup     MSER-5 warm-up truncation points on the grid cells
@@ -17,9 +25,12 @@ Stages, in the order they run:
     tradeoff   best rule as the holding cost varies (bakery and electronics)
     learn      PPO (flat and factorised) and DQN, five training seeds, 600,000 simulated arrivals each
     budget     PPO with four times the budget on the 243-route cell, where training had not converged
+    setup      PPO with the learning setup of the submission on the same cell, for comparison
     ablation   training protocol on the electronics cell: decision timing by discount, arms A, B and C
     longrun    long-run check of every reported policy
-    tables     summary tables, benchmark_reference.csv and grid_results.zip
+    greedy     selected PPO models tested with the most likely action
+    diagnose   agreement of PPO and two rules with the smallest expected delay
+    tables     summary tables, benchmark_reference.csv and grid_results_<level>.zip
 
 Design (manuscript, experimental design):
     cells for all policies   5 instances x bottleneck loads 0.70 and 0.85     (10 cells)
@@ -32,7 +43,8 @@ Every job writes a log under <out>/_grid/logs and a stamp under <out>/_grid/done
 when it succeeds. A second call skips stamped jobs, so the script can be stopped
 and started again; --force runs them again. A failed job does not stop the
 others: the script ends with the list of failures and a non-zero exit code.
-<out> is revision_experiments/steady_out (steady_out_smoke with --smoke).
+<out> is revision_experiments/steady_out, or steady_out_committed with
+--info committed (with _smoke at the end for --smoke).
 """
 import argparse
 import glob
@@ -50,7 +62,7 @@ ROOT = os.path.dirname(HERE)
 PY = sys.executable
 
 STAGES = ["check", "warmup", "rules", "searched", "reference", "tradeoff",
-          "learn", "budget", "ablation", "longrun", "tables"]
+          "learn", "budget", "setup", "ablation", "longrun", "greedy", "diagnose", "tables"]
 SMALL = ["bakery_2x2", "electronics_2x3x2"]
 CN = ["cn_j10c5c1", "cn_j10c5d1", "cn_j15c5c1"]
 LEARN_CELLS = [f"{i}_load{l}" for l in ("085", "070") for i in SMALL + CN]
@@ -60,6 +72,7 @@ BUDGET_CELLS = ["cn_j10c5d1_load085"]            # where training had not conver
 ABLATION_CELLS = ["electronics_2x3x2_load085"]   # the cell of the pilot on decision timing
 TRADEOFF_CELLS = [f"{i}_load{l}" for i in SMALL for l in ("085", "070")]
 SEEDS = [42, 123, 256, 512, 1024]
+TRAINING_CODE = 2     # raised when steady_train.py changes what a training run gives, so that models are trained again
 
 
 def script(name):
@@ -92,11 +105,14 @@ def jobs(a, out):
         J.append(("check", "test_env_regression", [PY, script("test_env_regression.py"), a.published_env], False))
     J.append(("check", "test_factorised", [PY, script("test_factorised.py")], False))
     J.append(("check", "test_revision_features", [PY, script("test_revision_features.py")], False))
+    J.append(("check", "test_committed_load", [PY, script("test_committed_load.py")], False))
 
     # warmup
     wm = [PY, script("warmup_mser.py"), "--procs", n] + (["--reps", "4"] if smoke else [])
     low = [c for c in rule_cells if not c.endswith("load095")]
     high = [c for c in rule_cells if c.endswith("load095")]
+    if a.info == "committed":                 # one warm-up study serves both levels, and so does
+        low, high, ablation = [], [], []      # the ablation, which is about the training protocol
     if low:
         J.append(("warmup", "warmup_load070_085", wm + ["--horizon", "2000" if smoke else "20000", "--cells"] + low, True))
     if high:
@@ -138,6 +154,11 @@ def jobs(a, out):
                               train + ["--algo", "PPO", "--seed", str(s), "--cell", c, "--action-mode", mode,
                                        "--total", str(alt), "--variant", tagv], False))
     for s in seeds:
+        for c in budget:
+            J.append(("setup", f"setup__{c}_PPO_factorised_s{s}__submitted",
+                      train + ["--algo", "PPO", "--seed", str(s), "--cell", c, "--action-mode", "factorised",
+                               "--total", str(total), "--setup", "submitted", "--variant", "submitted"], False))
+    for s in seeds:
         for c in ablation:
             for arm in ("B", "A", "C"):
                 J.append(("ablation", f"ablation__{c}_PPO_flat_s{s}__abl{arm}",
@@ -167,6 +188,12 @@ def jobs(a, out):
     for c in rule_cells:
         J.append(("longrun", f"longrun__{c}", longrun(c), False))
 
+    # tests of the selected PPO models; policy_diagnostics.py needs tables/searched.csv
+    if learn:
+        J.append(("greedy", "greedy_eval", [PY, script("greedy_eval.py"), "--procs", n], True))
+        J.append(("diagnose", "searched_table", [PY, script("grid_tables.py")], True))
+        J.append(("diagnose", "policy_diagnostics", [PY, script("policy_diagnostics.py"), "--procs", n], True))
+
     # tables
     J.append(("tables", "table_agents", [PY, script("steady_train.py"), "--table"], False))
     J.append(("tables", "benchmark_reference", [PY, script("make_reference.py")], False))
@@ -188,7 +215,7 @@ def environment(out):
             missing.append(mod)
             info[mod] = f"MISSING ({type(e).__name__})"
     try:
-        info["git_commit"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+        info["git_commit"] = subprocess.run(["git", "describe", "--always", "--dirty", "--abbrev=40"], cwd=ROOT, capture_output=True,
                                             text=True).stdout.strip()
     except Exception:                                            # noqa: BLE001
         info["git_commit"] = "unknown"
@@ -206,15 +233,26 @@ def run(job, a, out, t_start):
         cmd = cmd()
     # A finished job is skipped only when its command has not changed. The
     # long-run check of a cell lists the saved models, so it runs again when
-    # new models have appeared. The tables are always rebuilt.
+    # new models have appeared, and tests of saved models run again when a
+    # model is newer than the test. Models trained with an earlier version of
+    # the training code are trained again. The tables are always rebuilt.
     if os.path.exists(stamp) and not a.force and stage != "tables":
         try:
-            same = json.load(open(stamp)).get("command") == cmd
+            old = json.load(open(stamp))
+            same = old.get("command") == cmd
+            if stage in ("learn", "budget", "setup", "ablation"):
+                same = same and old.get("training_code", 1) == TRAINING_CODE
+            elif stage in ("longrun", "greedy", "diagnose"):       # tests of saved models
+                cell = name.split("__")[1] if "__" in name else ""
+                models = glob.glob(os.path.join(out, "models", cell + "*", "best_validation.zip"))
+                same = same and not any(os.path.getmtime(m) > os.path.getmtime(stamp) for m in models)
         except (ValueError, OSError):
             same = False
         if same:
             return name, "skipped", 0.0
     env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", PYTHONUNBUFFERED="1")
+    if stage == "check":                           # the tests set their own level
+        env.pop("FFS_INFO", None)
     if a.smoke and stage != "check":
         env["FFS_SMOKE"] = "1"
     else:
@@ -227,7 +265,8 @@ def run(job, a, out, t_start):
     secs = time.time() - t0
     if code == 0:
         with open(stamp, "w") as f:
-            json.dump({"command": cmd, "seconds": secs, "finished": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=1)
+            json.dump({"command": cmd, "seconds": secs, "finished": time.strftime("%Y-%m-%d %H:%M:%S"),
+                       "training_code": TRAINING_CODE}, f, indent=1)
     print(f"[{stage}] {name}: {'ok' if code == 0 else 'FAILED (see the log)'}  {secs / 60:.1f} min  "
           f"(grid running for {(time.time() - t_start) / 60:.0f} min)", flush=True)
     return name, "ok" if code == 0 else "failed", secs
@@ -235,7 +274,8 @@ def run(job, a, out, t_start):
 
 def bundle(out, smoke):
     """Everything except the saved models, in one file to hand over."""
-    target = os.path.join(ROOT, "grid_results_smoke.zip" if smoke else "grid_results.zip")
+    info = os.environ.get("FFS_INFO", "queue")
+    target = os.path.join(ROOT, f"grid_results_{info}{'_smoke' if smoke else ''}.zip")
     extra = os.path.join(HERE, "verification_out", "warmup_mser_grid.json")
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         for base, dirs, files in os.walk(out):
@@ -251,6 +291,7 @@ def bundle(out, smoke):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--procs", type=int, default=os.cpu_count() or 2, help="jobs side by side (default: all cores)")
+    ap.add_argument("--info", choices=["queue", "committed"], default="queue", help="what every policy observes")
     ap.add_argument("--stages", nargs="+", default=STAGES, choices=STAGES)
     ap.add_argument("--total", type=int, default=600_000, help="training budget in simulated arrivals")
     ap.add_argument("--alt-total", type=int, default=2_400_000, help="budget of the 'budget' stage")
@@ -270,6 +311,7 @@ def main():
         a.published_env = os.path.abspath(a.published_env)
         if not os.path.exists(a.published_env):
             sys.exit(f"--published-env: no file at {a.published_env}")
+    os.environ["FFS_INFO"] = a.info                # read by measure.py, also in the jobs
     if a.smoke:
         os.environ["FFS_SMOKE"] = "1"
     sys.path.insert(0, HERE)
@@ -277,7 +319,7 @@ def main():
     out = S.OUT
     todo = jobs(a, out)
     counts = {st: sum(1 for j in todo if j[0] == st) for st in STAGES}
-    print("jobs: " + ", ".join(f"{st} {n}" for st, n in counts.items() if n) + f"; output in {out}", flush=True)
+    print("jobs: " + ", ".join(f"{st} {n}" for st, n in counts.items() if n) + f"; information level {a.info}; output in {out}", flush=True)
     if a.dry_run:
         try:                                    # quiet exit when the list is piped to head
             import signal

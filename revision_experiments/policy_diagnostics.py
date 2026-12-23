@@ -60,8 +60,7 @@ class _Recorder:
         now = self.env._simpy_env.now
         if not (self.t0 <= now < self.t1):
             return
-        ns = self.env._total_servers
-        nsys = np.asarray(obs[:ns], dtype=np.float64) * self.maxq + np.asarray(obs[ns:], dtype=np.float64)
+        nsys = M.jobs_at(self.env, np.asarray(obs))
         self.n += 1
         for si, idx in enumerate(self.idx):
             j = int(route[si])
@@ -96,8 +95,8 @@ def _one(args):
         import torch
         from stable_baselines3 import PPO
         torch.set_num_threads(1)
-        torch.manual_seed(int(seed))
         model = PPO.load(name)
+        torch.manual_seed(int(seed))          # after loading, which seeds torch itself
         fact = "_factorised_" in name
         cfg0 = S.load_cell(cell, "factorised" if fact else "flat")
 

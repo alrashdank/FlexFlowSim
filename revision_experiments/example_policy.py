@@ -22,7 +22,7 @@ class FewestJobsFirstListed:
         self.maxq = float(env.cfg.get("max_queue", 50))
 
     def predict(self, obs):
-        jobs = obs[:self.n] * self.maxq + obs[self.n:]
+        jobs = obs[:self.n] * self.maxq + obs[self.n:2 * self.n]
         route, start = [], 0
         for m in self.dims:
             route.append(int(np.argmin(jobs[start:start + m])))

@@ -18,6 +18,47 @@ import baselines as B  # noqa: E402
 
 BALANCED = (0.33, 0.33, 0.34)
 
+# Information available when a job is released (FFS_INFO, set by run_grid.py
+# --info):
+#   "queue"      jobs waiting and in service at every machine (default)
+#   "committed"  the same, plus the jobs already routed to a machine that are
+#                still at an earlier stage. The controller chose those routes.
+# Rules and learned policies always see the same information. For rules, the
+# number of jobs n at a machine then includes the committed ones.
+INFO = os.environ.get("FFS_INFO", "queue")
+if INFO not in ("queue", "committed"):
+    raise ValueError(f"FFS_INFO must be queue or committed, not {INFO}")
+
+
+def jobs_at(env, obs):
+    """Number of jobs at every machine, from the observation: waiting plus in
+    service, plus committed jobs still upstream when they are observed."""
+    n = env._total_servers
+    jobs = obs[:n].astype(np.float64) * env._max_queue + obs[n:2 * n]
+    if env._observe_committed:      # whole numbers again, so that ties are true ties
+        return np.rint(jobs + obs[2 * n:].astype(np.float64) * env._max_queue)
+    return jobs
+
+
+STATE_FREE = ("Random", "RoundRobin", "ProportionalRandom", "FastServerFirst", "SPT", "LPT", "CostMinimising")
+
+
+def largest_machine_load(rule, cfg):
+    """Largest machine load implied by the routing fractions of a rule that
+    ignores the state; None for any other policy."""
+    if rule not in STATE_FREE:
+        return None
+    from steady_state_eval import static_max_load
+    return static_max_load(rule, cfg)
+
+
+def is_stable(rule, cfg, completion, limit=0.995):
+    """The stability criterion of the paper, for every table and tool: the
+    mean completion fraction is at least 99.5%, and for a rule that ignores
+    the state no machine is offered a load of 1 or more."""
+    load = largest_machine_load(rule, cfg)
+    return bool(completion >= limit and (load is None or load < 1.0))
+
 
 def stage_capacities(cfg):
     """Nominal stage capacities in jobs per minute (sum of service rates)."""
@@ -104,11 +145,22 @@ class StageWiseRule:
     def reset(self):
         self._k = 0
 
+    def _counts(self, obs):
+        return jobs_at(self.env, obs)
+
+    def _first_lowest(self, v):
+        """Index of the smallest value, the first machine listed on a tie.
+        With committed jobs observed, the values are rounded first, so that
+        a tie such as 5 x 4 = 4 x 5 does not depend on the last binary digit."""
+        return int(np.argmin(np.round(v, 9) if self.env._observe_committed else v))
+
     def _route(self, obs):
         k = self.kind
         n = self.env._total_servers
         if k in ("ShortestQueue", "LeastUtilised"):
-            load = obs[:n] + obs[n:]
+            # published form (scaled queue plus busy flag); same order of machines
+            load = (self._counts(obs) if self.env._observe_committed
+                    else obs[:n] + obs[n:2 * n])
             out = []
             for si, idx in enumerate(self._idx):
                 # single precision, as in the published rule, so that exact
@@ -118,16 +170,16 @@ class StageWiseRule:
             return tuple(out)
         if k in ("ShortestExpectedDelay", "Composite"):
             ws, wc = self._w
-            nsys = obs[:n].astype(np.float64) * self._maxq + obs[n:]
-            return tuple(int(np.argmin(nsys[idx] * self._mean[si] + ws * self._mean[si]
-                                       + wc * self._cost[si] * self._mean[si]))
+            nsys = self._counts(obs)
+            return tuple(self._first_lowest(nsys[idx] * self._mean[si] + ws * self._mean[si]
+                                            + wc * self._cost[si] * self._mean[si])
                          for si, idx in enumerate(self._idx))
         if k == "EntryStateHybrid":
             # State-based choice only where the state is current (the first
             # stage, which the job joins immediately); capacity-proportional
             # random at later stages, whose queues will have changed by the
             # time the job reaches them.
-            nsys = obs[:n].astype(np.float64) * self._maxq + obs[n:]
+            nsys = self._counts(obs)
             first = int(np.argmin((nsys[self._idx[0]] + 1.0) * self._mean[0]))
             return (first,) + tuple(int(self._rng.choice(len(p), p=p)) for p in self._prob[1:])
         if k == "ProportionalRandom":

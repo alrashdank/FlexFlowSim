@@ -6,7 +6,8 @@ function f(n, m, c, s, e). The function is an expression tree evolved by genetic
 programming on the steady-state Balanced objective, which is the objective
 the agents are trained on. The rule sees only what every other policy sees:
 
-    n   jobs at the machine (waiting plus in service), from the observation
+    n   jobs at the machine (waiting plus in service, plus committed jobs still
+        upstream when FFS_INFO=committed), from the observation
     m   mean service time of the machine (static parameter)
     c   processing cost per minute of the machine (static parameter)
     s   relative position of the stage (0 = first stage, 1 = last stage)
@@ -107,15 +108,14 @@ class ExpressionRule(M.StageWiseRule):
         self._pos = [si / last for si in range(len(self._dims))]
 
     def _route(self, obs):
-        n = self.env._total_servers
-        nsys = obs[:n].astype(np.float64) * self._maxq + obs[n:]
+        nsys = self._counts(obs)
         out = []
         for si, idx in enumerate(self._idx):
             e = self._rng.exponential(size=len(idx))
             v = np.asarray(self._f(nsys[idx], self._mean[si], self._cost[si], self._pos[si], e), dtype=float)
             if v.ndim == 0:                       # expression ignores the machine
                 v = np.full(len(idx), float(v))
-            out.append(int(np.argmin(np.where(np.isfinite(v), v, np.inf))))
+            out.append(self._first_lowest(np.where(np.isfinite(v), v, np.inf)))
         return tuple(out)
 
 

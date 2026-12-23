@@ -45,9 +45,9 @@ def factory(spec, seed):
         from stable_baselines3 import DQN, PPO
         path = spec[6:]
         torch.set_num_threads(1)
-        torch.manual_seed(int(seed))
         dqn = "_DQN_" in os.path.basename(os.path.dirname(path) or path)
         model = (DQN if dqn else PPO).load(path)
+        torch.manual_seed(int(seed))          # after loading, which seeds torch itself
         fact = action_mode(spec) == "factorised"
         conv = (lambda a: a) if fact else (lambda a: int(a))
         return lambda env: (None, lambda obs: conv(model.predict(obs, deterministic=dqn)[0]))

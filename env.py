@@ -169,11 +169,15 @@ class FlexFlowSimEnv(gym.Env):
         self._servers_per_stage = [len(s["servers"]) for s in self._stages]
         self._total_servers = sum(self._servers_per_stage)
 
-        # Build action map: action_index -> tuple of server indices per stage
-        self._action_tuples = list(
+        # Build action map: action_index -> tuple of server indices per stage.
+        # The factorised encoding needs no list of complete routes.
+        amode = (action_mode if action_mode is not None
+                 else self.cfg.get("action_mode", "flat"))
+        self._action_mode = str(amode).lower()
+        self._action_tuples = [] if self._action_mode == "factorised" else list(
             cartesian_product(*(range(m) for m in self._servers_per_stage))
         )
-        self._n_actions = len(self._action_tuples)
+        self._n_actions = math.prod(self._servers_per_stage)
 
         # Flat server index mapping: (stage_idx, local_srv_idx) -> flat_idx
         self._flat_idx = {}
@@ -184,8 +188,14 @@ class FlexFlowSimEnv(gym.Env):
                 idx += 1
 
         # Spaces
-        self.action_space = spaces.Discrete(self._n_actions)
-        obs_dim = 2 * self._total_servers  # queue_lens + in_service flags
+        self.action_space = (None if self._action_mode == "factorised"   # set below
+                             else spaces.Discrete(self._n_actions))
+        # Opt-in: observe_committed adds, per machine, the jobs already routed
+        # to it that are still at an earlier stage. The controller fixed those
+        # routes itself, so this is known information. Default: not observed.
+        self._observe_committed = bool(self.cfg.get("observe_committed", False))
+        # queue_lens + in_service flags (+ committed jobs still upstream)
+        obs_dim = (3 if self._observe_committed else 2) * self._total_servers
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32
         )
@@ -228,9 +238,6 @@ class FlexFlowSimEnv(gym.Env):
                else self.cfg.get("dedicated_arrival_rng", False))
         self._dedicated_arrival_rng = bool(dar)
 
-        amode = (action_mode if action_mode is not None
-                 else self.cfg.get("action_mode", "flat"))
-        self._action_mode = str(amode).lower()
         if self._action_mode not in ("flat", "factorised"):
             raise ValueError(f"Unknown action_mode: {amode}")
         self._servers_per_stage = [len(st["servers"]) for st in self._stages]
@@ -291,6 +298,7 @@ class FlexFlowSimEnv(gym.Env):
         # State tracking (flat arrays indexed by flat server index)
         self._queue_len = np.zeros(self._total_servers, dtype=np.float64)
         self._in_service = np.zeros(self._total_servers, dtype=np.float64)
+        self._upstream = np.zeros(self._total_servers, dtype=np.float64)
         self._departures = 0
         self._current_action = 0
 
@@ -468,11 +476,17 @@ class FlexFlowSimEnv(gym.Env):
         if measured:
             self._win_arrived += 1
 
+        if self._stage_router is None:          # committed jobs still upstream of each machine
+            for stage_idx, local_srv_idx in enumerate(server_route):
+                self._upstream[self._flat_idx[(stage_idx, local_srv_idx)]] += 1
+
         for stage_idx, local_srv_idx in enumerate(server_route):
             if self._stage_router is not None:
                 local_srv_idx = self._stage_router(stage_idx)
             fi = self._flat_idx[(stage_idx, local_srv_idx)]
 
+            if self._stage_router is None:
+                self._upstream[fi] -= 1
             self._win_flush(fi)
             self._queue_len[fi] += 1
             with self._resources[fi].request() as req:
@@ -609,11 +623,13 @@ class FlexFlowSimEnv(gym.Env):
     # OBSERVATION
     # ─────────────────────────────────────────────────────────────
     def _get_obs(self):
-        mq = self._max_queue
-        obs = np.zeros(2 * self._total_servers, dtype=np.float32)
-        for i in range(self._total_servers):
+        mq, n = self._max_queue, self._total_servers
+        obs = np.zeros(self.observation_space.shape[0], dtype=np.float32)
+        for i in range(n):
             obs[i] = np.clip(self._queue_len[i] / mq, 0, 1)
-            obs[self._total_servers + i] = np.clip(self._in_service[i], 0, 1)
+            obs[n + i] = np.clip(self._in_service[i], 0, 1)
+            if self._observe_committed:
+                obs[2 * n + i] = np.clip(self._upstream[i] / mq, 0, 1)
         return obs
 
     # ─────────────────────────────────────────────────────────────

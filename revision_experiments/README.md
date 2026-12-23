@@ -12,19 +12,31 @@ Install the two extra packages once:
 `run_grid.py` runs every experiment of the revision in order, with as many
 jobs side by side as you give it. It can be stopped and started again: a job
 that finished is not run twice, unless its command has changed (the long-run
-check of a cell runs again when new models have appeared). The tables are
+check and the tests of saved models run again when new models have appeared). The tables are
 rebuilt on every call that includes the `tables` stage.
 
     python revision_experiments/run_grid.py --dry-run                  # list the jobs
     python revision_experiments/run_grid.py --smoke --procs 4          # tiny end-to-end test, a few minutes
-    python revision_experiments/run_grid.py --procs 4 --published-env <path to the published env.py>
+    python revision_experiments/run_grid.py --procs 4 --info queue --published-env <path to the published env.py>
+    python revision_experiments/run_grid.py --procs 4 --info committed
+
+`--info` is the information level: what every rule and every learned policy
+observes. `queue` (default) is the published observation, the jobs waiting and
+in service at each machine. `committed` adds, per machine, the jobs already
+routed to it that are still at an earlier stage. The route is fixed at entry,
+so the controller knows these jobs. For the rules, the number of jobs n at a
+machine then includes them. The two levels are two separate grids with the
+same code, seeds and protocol, in `steady_out` and `steady_out_committed`. The
+warm-up study and the ablation are run once, at the level `queue`. Single
+scripts read the level from the environment variable `FFS_INFO`;
+`benchmark.py` has `--information`.
 
 Stages: `check`, `warmup`, `rules`, `searched`, `reference`, `tradeoff`,
-`learn`, `budget`, `ablation`, `longrun`, `tables` (`--stages` selects some;
+`learn`, `budget`, `setup`, `ablation`, `longrun`, `greedy`, `diagnose`, `tables` (`--stages` selects some;
 `--seeds 42` restricts the training seeds; `--only <text>` selects jobs by
 name). Logs and stamps are in `steady_out/_grid`. The last stage writes the
 tables to `steady_out/tables` and packs everything except the saved models
-into `grid_results.zip` in the repository root. `--smoke` uses a tiny
+into `grid_results_<level>.zip` in the repository root. `--smoke` uses a tiny
 protocol and writes to `steady_out_smoke`; its numbers mean nothing.
 
 | Design element | Value |
@@ -35,6 +47,8 @@ protocol and writes to `steady_out_smoke`; its numbers mean nothing.
 | Training seeds | 42, 123, 256, 512, 1024 |
 | Training budget | 600,000 simulated arrivals; 2,400,000 on j10c5d1 at load 0.85 in the `budget` stage |
 | Evolved rule | population 40, 15 generations, on every cell |
+| Learning setup | `revised` (`steady_train.hyperparams`), chosen on validation runs: `verification_out/pilot_learning_setup.csv` |
+| Comparison of setups | `setup` stage: the setup of the submission on j10c5d1 at load 0.85, PPO factorised |
 | Ablation | electronics at load 0.85: arms A, B, C of `steady_train.ARMS` against the main runs |
 
 ## Single steps
@@ -64,6 +78,7 @@ Run from the repository root, in this order.
 | 15 | `python revision_experiments/steady_train.py --table` | Summary table of all policies |
 | 16 | `python revision_experiments/make_reference.py` | Rebuild `benchmark_reference.csv` from the result files |
 | 17 | `python revision_experiments/test_revision_features.py` | Tests of the holding-cost reward, the window parts and the long-run check |
+| 17b | `python revision_experiments/test_committed_load.py` | Tests of the committed-load observation, the route list, the long run and the random stream of the training |
 | 18 | `python revision_experiments/grid_tables.py` | Tables of the grid in `steady_out/tables` |
 | 19 | `python revision_experiments/paper_tables.py` | Every results table of the paper and every figure quoted in its text, in `steady_out/paper` |
 

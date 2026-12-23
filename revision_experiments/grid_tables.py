@@ -58,13 +58,14 @@ def stability():
         cell = cell_of(path, "rules_")
         sp = os.path.join(S.OUT, f"stability_{cell}.json")
         static = json.load(open(sp)) if os.path.exists(sp) else {}
+        cfg = S.load_cell(cell)
         for rule, rr in json.load(open(path)).items():
             done = float(np.mean([r["completion_fraction"] for r in rr]))
             load = (static.get(rule) or {}).get("static_max_machine_load")
             rows.append({"cell": cell, "policy": rule,
                          "largest_machine_load": "" if load is None else round(load, 3),
                          "completion_fraction": round(done, 4),
-                         "stable": bool(load < 1.0) if load is not None else bool(done >= 0.995)})
+                         "stable": M.is_stable(rule, cfg, done)})
     return sorted(rows, key=lambda r: (r["cell"], r["policy"]))
 
 
@@ -119,7 +120,7 @@ def ablation(runs):
                 t, th = M.mean_ci([p[0] for p in per]) if len(per) > 1 else (per[0][0], float("nan"))
                 rows.append({"cell": cell, "arm": arm, "protocol": ARM_TEXT[arm], "selection": sel,
                              "discount": round(rr[0]["hyperparameters"]["gamma"], 5),
-                             "training_seeds": len(per), "stable_models": sum(p[2] >= 0.995 for p in per),
+                             "training_seeds": len(per), "stable_models": sum(p[2] >= S.STABLE for p in per),
                              "total_cost_rate": round(t, 3), "total_cost_rate_hw": round(th, 3),
                              "lead_time": round(float(np.mean([p[1] for p in per])), 2)})
     return rows
@@ -168,7 +169,7 @@ def stale():
 def main():
     os.makedirs(OUT, exist_ok=True)
     runs = logs()
-    write("policies.csv", R.collect(), R.FIELDS)
+    write("policies.csv", R.collect(S.OUT, M.INFO), R.FIELDS)
     write("stability.csv", stability())
     write("budget.csv", budget(runs))
     rows, fields = searched()

@@ -5,8 +5,8 @@ Published baseline rules on the grid cells, with their stability status
 Round robin, uniform random and the four fixed-route rules of the published
 version are run on the test replications of a cell. For a rule that ignores
 the state, the largest machine load implied by its routing fractions is
-computed; the rule is unstable in the cell when that load is 1 or more. For
-the other rules, stability is judged by the completion fraction.
+computed. A rule is stable when its completion fraction is at least 0.995 and,
+if it ignores the state, that load is below 1 (measure.is_stable).
 
 Usage (repository root):
     python revision_experiments/baseline_rules.py --cells bakery_2x2_load085
@@ -53,7 +53,7 @@ def main():
             load = static_max_load(rule, cfg0)
             done = float(np.mean([x["completion_fraction"] for x in rows]))
             status[rule] = {"static_max_machine_load": load, "completion_fraction": done,
-                            "stable": bool(load < 1.0) if load is not None else bool(done >= 0.995)}
+                            "stable": M.is_stable(rule, cfg0, done)}
             print(f"{cell:28s} {rule:16s} largest machine load "
                   f"{'state-dependent' if load is None else format(load, '.3f'):>15s}  completion {done:.3f}  "
                   f"{'stable' if status[rule]['stable'] else 'UNSTABLE'}", flush=True)

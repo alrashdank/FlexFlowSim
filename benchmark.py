@@ -21,9 +21,16 @@ Policy forms
                         and optionally reset(). predict returns the index of a complete route
                         (flat encoding) or, with --action-mode factorised, one machine index per stage.
 
+Information level (--information)
+    queue       jobs waiting and in service at every machine (default)
+    committed   the same, plus the jobs already routed to a machine that are still
+                upstream of it. The observation then has a third block, one entry per machine.
+The reference results of the same level are printed next to the new policy.
+
 The objective is the long-run cost per minute: operating cost plus a holding
 cost of 1 per job in the system (lower is better). A policy is stable when at
-least 99.5% of the jobs that arrive in the window complete.
+least 99.5% of the jobs that arrive in the window complete; a built-in rule that
+ignores the state must also offer every machine a load below 1.
 
 A completion fraction near one does not exclude slow growth of the queues or
 late degradation. Add --long to run the long-run check: the window is three
@@ -46,6 +53,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "revision_experiments"))
+
+if "--information" in sys.argv[:-1]:        # read before measure.py is loaded
+    os.environ["FFS_INFO"] = sys.argv[sys.argv.index("--information") + 1]
 
 import measure as M            # noqa: E402
 import policy_spec as P        # noqa: E402
@@ -81,12 +91,13 @@ def long_check(cell, spec, action_mode=None, reps=None):
     return M.long_run_verdict(pol, ref)
 
 
-def summary(rows):
+def summary(rows, cell, spec):
     out = {}
     for k in ["total_cost_rate", "lead_time", "time_avg_wip", "cost_per_unit"]:
         out[k], out[k + "_hw"] = M.mean_ci([r[k] for r in rows])
     out["completion_fraction"] = float(np.mean([r["completion_fraction"] for r in rows]))
-    out["stable"] = bool(out["completion_fraction"] >= 0.995)
+    out["largest_machine_load"] = M.largest_machine_load(spec, S.load_cell(cell))
+    out["stable"] = M.is_stable(spec, S.load_cell(cell), out["completion_fraction"])
     out["drift"] = M.stationarity([r["wip_drift"] for r in rows])
     return out
 
@@ -96,6 +107,7 @@ def main():
     ap.add_argument("--list", action="store_true", help="list the cells")
     ap.add_argument("--cell")
     ap.add_argument("--policy")
+    ap.add_argument("--information", choices=["queue", "committed"], default="queue", help="what a policy observes")
     ap.add_argument("--action-mode", choices=["flat", "factorised"], help="default: flat (factorised for a factorised saved model)")
     ap.add_argument("--long", action="store_true", help="also run the long-run stationarity check")
     ap.add_argument("--reps", type=int, help="replications (default: the protocol's 10)")
@@ -115,7 +127,7 @@ def main():
                   f"test seeds {S.SEED_BLOCK[cell]}..{S.SEED_BLOCK[cell] + S.TEST['reps'] - 1}")
         return
     rows, proto = evaluate(a.cell, a.policy, a.action_mode, a.reps, a.window)
-    s = summary(rows)
+    s = summary(rows, a.cell, a.policy)
     print(f"cell {a.cell}   policy {a.policy}   warm-up {proto['warmup']}  window {proto['window']}  "
           f"cool-down {proto['cooldown']}  replications {len(rows)}")
     print(f"  total cost per minute  {s['total_cost_rate']:8.2f} +- {s['total_cost_rate_hw']:.2f}   (objective, lower is better)")
@@ -123,6 +135,8 @@ def main():
     print(f"  work in process        {s['time_avg_wip']:8.2f} +- {s['time_avg_wip_hw']:.2f}")
     print(f"  operating cost per job {s['cost_per_unit']:8.1f} +- {s['cost_per_unit_hw']:.1f}")
     print(f"  completion fraction    {s['completion_fraction']:8.3f}   {'stable' if s['stable'] else 'UNSTABLE'}")
+    if s["largest_machine_load"] is not None:
+        print(f"  largest machine load   {s['largest_machine_load']:8.3f}   (from the routing fractions)")
     d = s["drift"]
     print(f"  drift between halves   {d['mean']:+8.3f} +- {d['half_width']:.3f}   (quick indicator; --long runs the check)")
     if a.long:
@@ -139,12 +153,12 @@ def main():
         with open(a.out, "w") as f:
             json.dump({"cell": a.cell, "policy": a.policy, "protocol": proto, "rows": rows, "summary": s}, f, indent=1)
     if os.path.exists(REFERENCE):
-        ref = [r for r in csv.DictReader(open(REFERENCE)) if r["cell"] == a.cell]
+        ref = [r for r in csv.DictReader(open(REFERENCE)) if r["cell"] == a.cell and r["information"] == a.information]
         if ref:
             print("\nreference results for this cell (benchmark_reference.csv):")
-            unstable = [r for r in ref if float(r["completion_fraction"]) < 0.995]
+            unstable = [r for r in ref if not r["total_cost_rate"]]
             for r in sorted([r for r in ref if r not in unstable], key=lambda r: float(r["total_cost_rate"])):
-                print(f"  {r['policy']:44s} {float(r['total_cost_rate']):8.2f}   lead time {float(r['lead_time']):7.1f}   {r['kind']}")
+                print(f"  {r['policy']:44s} {float(r['total_cost_rate']):8.2f}   lead time {float(r['lead_time']):7.1f}   {r['runs']}   {r['kind']}")
             if unstable:
                 print(f"  not shown, unstable in this cell: {', '.join(r['policy'] for r in unstable)}")
 

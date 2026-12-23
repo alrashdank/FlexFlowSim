@@ -4,6 +4,7 @@ Tables and quoted figures of the paper, built from the released result files
 
 Usage (repository root):
     python revision_experiments/paper_tables.py
+    python revision_experiments/paper_tables.py --results revision_experiments/steady_out_committed
     python revision_experiments/paper_tables.py --results DIR --verification DIR --out DIR
 
 Reads   steady_out/ (results of run_grid.py, greedy_eval.py, policy_diagnostics.py,
@@ -451,7 +452,11 @@ def main():
     os.makedirs(out, exist_ok=True)
     R = Results(os.path.abspath(a.results), a.verification, a.configs)
     quoted = []
+    skip = [] if any(r["variant"] == "ablA" for r in R.runs) else ["training_protocol"]
+    skip += [] if os.path.exists(os.path.join(R.res, "warmup_sensitivity_bakery_2x2_load085.json")) else ["warm_up"]
     for name, f in TABLES.items():
+        if name in skip:                       # studies run once, at the level "queue"
+            continue
         head, rows = f(R, lambda k, v, n=name: quoted.append([n, k, v]))
         with open(os.path.join(out, name + ".csv"), "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh, lineterminator="\n")

@@ -28,8 +28,8 @@ def _one(args):
     import torch
     from stable_baselines3 import PPO
     torch.set_num_threads(1)
-    torch.manual_seed(int(seed))
     model = PPO.load(path)
+    torch.manual_seed(int(seed))              # after loading, which seeds torch itself
     fact = "_factorised_" in path
     cfg0 = S.load_cell(cell, "factorised" if fact else "flat")
     t = S.test_protocol(cell)

@@ -41,16 +41,17 @@ models/
 # revision pilot: trained models are reproducible from the scripts
 revision_experiments/pilot_out/models/
 
-revision_experiments/steady_out/models/
+revision_experiments/steady_out*/models/
 
 # reference results printed by benchmark.py
 !benchmark_reference.csv
 
 # small end-to-end test of run_grid.py and the packed results
-revision_experiments/steady_out_smoke/
+revision_experiments/steady_out*_smoke/
 grid_results*.zip
 
 # result files behind the tables of the paper
 !revision_experiments/steady_out/**/*.csv
+!revision_experiments/steady_out_committed/**/*.csv
 !revision_experiments/verification_out/*.csv
-revision_experiments/steady_out/paper/
+revision_experiments/steady_out*/paper/

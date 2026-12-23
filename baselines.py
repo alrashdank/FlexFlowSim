@@ -74,7 +74,7 @@ class ShortestQueuePolicy(BasePolicy):
         env = self.env
         n_total = env._total_servers
         q = obs[:n_total]
-        busy = obs[n_total:]
+        busy = obs[n_total:2 * n_total]
         load = q + busy
 
         best_action = 0
@@ -196,7 +196,7 @@ class LeastUtilisedPolicy(BasePolicy):
         env = self.env
         n_total = env._total_servers
         q = obs[:n_total]
-        busy = obs[n_total:]
+        busy = obs[n_total:2 * n_total]
 
         best_action = 0
         best_score = np.inf

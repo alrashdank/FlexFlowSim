@@ -27,7 +27,8 @@ import numpy as np
 import measure as M
 from env import FlexFlowSimEnv, load_config
 
-OUT = os.path.join(M.HERE, "steady_out")
+# One output folder per information level (measure.INFO)
+OUT = os.path.join(M.HERE, "steady_out" if M.INFO == "queue" else f"steady_out_{M.INFO}")
 GRID = os.path.join(M.ROOT, "configs", "grid")
 DEFAULT_CELL = "electronics_2x3x2_load085"
 # First test-replication seed per cell. The electronics block is the one used
@@ -87,7 +88,7 @@ STABLE = 0.995
 # folder, to check that every stage runs. Its numbers mean nothing.
 SMOKE = bool(os.environ.get("FFS_SMOKE"))
 if SMOKE:
-    OUT = os.path.join(M.HERE, "steady_out_smoke")
+    OUT += "_smoke"
     VAL = dict(warmup=200, window=600, cooldown=100, reps=2)
     TEST = dict(warmup=300, window=1_200, cooldown=200, reps=4)
     VAL_LONG_REPS = 2
@@ -102,19 +103,64 @@ ARMS = {"A": ("interval", lambda iat: 0.95), "B": ("arrival", lambda iat: 0.95 *
         "C": ("interval", lambda iat: 0.99 ** (1.0 / iat))}
 
 
-def hyperparams(algo, decisions_per_episode):
-    """Submitted hyperparameters, with the pilot's arm-D changes
-    (discount 0.99 per decision; PPO update every 512 decisions)."""
+def hyperparams(algo, decisions_per_episode, setup="revised"):
+    """Hyperparameters by learning setup.
+
+    "submitted": those of the submission, with the discount (0.99 per
+    decision) and the update interval (512 decisions) of the first pilot.
+    "revised": the setup of the results. It was chosen on validation runs of
+    the largest instance (verification_out/pilot_learning_setup.csv) and changes, for PPO:
+      count_divisor  the network sees job counts / 2, not / 50 (count_scale.py)
+      activation     ReLU, not tanh. The value of a queue grows faster than its
+                     length; tanh units flatten out instead, which makes one more
+                     job in the longest queue look cheap (training then drifted
+                     into overload when the inputs were scaled up)
+      n_envs         eight parallel lines of 256 decisions per update (2,048)
+      learning_rate  falls linearly to zero
+      start          the untrained policy routes in proportion to machine capacity
+    and for DQN, which has ReLU units already, the count divisor only."""
+    if setup not in ("revised", "submitted"):
+        raise ValueError(setup)
     if algo == "DQN":
         return dict(learning_rate=5e-4, buffer_size=100_000,
                     learning_starts=max(1000, decisions_per_episode * 2),
                     batch_size=256, gamma=0.99, target_update_interval=500,
                     exploration_fraction=0.5, exploration_initial_eps=1.0,
                     exploration_final_eps=0.05, train_freq=4, gradient_steps=1,
-                    policy_kwargs={"net_arch": [64, 64]})
-    return dict(learning_rate=3e-4, n_steps=512, batch_size=64, n_epochs=10,
-                gamma=0.99, gae_lambda=0.95, clip_range=0.2, ent_coef=0.01,
-                vf_coef=0.5, max_grad_norm=0.5, policy_kwargs={"net_arch": [64, 64]})
+                    policy_kwargs={"net_arch": [64, 64]}, activation="ReLU",
+                    count_divisor=2.0 if setup == "revised" else 50.0)
+    hp = dict(learning_rate=3e-4, n_steps=512, batch_size=64, n_epochs=10,
+              gamma=0.99, gae_lambda=0.95, clip_range=0.2, ent_coef=0.01,
+              vf_coef=0.5, max_grad_norm=0.5, policy_kwargs={"net_arch": [64, 64]},
+              n_envs=1, activation="Tanh", count_divisor=50.0, learning_rate_schedule="constant", start="uniform")
+    if setup == "revised":
+        hp.update(n_steps=256, n_envs=8, activation="ReLU", count_divisor=2.0,
+                  learning_rate_schedule="linear to zero", start="capacity")
+    return hp
+
+
+def build(algo, env, make_env, hp, seed, cell):
+    """The Stable-Baselines3 model for a hyperparameter dictionary."""
+    import torch
+    from stable_baselines3 import DQN, PPO
+    from stable_baselines3.common.vec_env import DummyVecEnv
+    from count_scale import CountScale
+    hp = dict(hp)
+    n_envs, start, divisor = hp.pop("n_envs", 1), hp.pop("start", "uniform"), hp.pop("count_divisor")
+    pk = dict(hp["policy_kwargs"], activation_fn=getattr(torch.nn, hp.pop("activation")))
+    if divisor != float(cell["max_queue"]):
+        pk.update(features_extractor_class=CountScale, features_extractor_kwargs=dict(
+            machines=env._total_servers, divisor=divisor, max_queue=float(cell["max_queue"])))
+    hp["policy_kwargs"] = pk
+    if hp.pop("learning_rate_schedule", "constant") != "constant":
+        rate = hp["learning_rate"]
+        hp["learning_rate"] = lambda left: rate * left
+    model = {"PPO": PPO, "DQN": DQN}[algo]("MlpPolicy", env if n_envs == 1 else DummyVecEnv([make_env] * n_envs),
+                                           verbose=0, seed=seed, **hp)
+    if start == "capacity":
+        with torch.no_grad():
+            model.policy.action_net.bias.copy_(torch.as_tensor(capacity_logits(cell), dtype=torch.float32))
+    return model
 
 
 def for_load(cell, proto):
@@ -136,6 +182,7 @@ def load_cell(cell, action_mode="flat"):
     cfg = load_config(os.path.join(GRID, cell + ".json"))
     cfg["action_mode"] = action_mode
     cfg["decision_mode"] = "arrival"
+    cfg["observe_committed"] = M.INFO == "committed"
     if REWARD_MODE == "holding":
         cfg["reward_mode"] = "holding"
         cfg["holding_cost"] = M.HOLDING_COST
@@ -200,8 +247,21 @@ def choose(curve):
     return best, short, stable
 
 
+def capacity_logits(cfg):
+    """Output biases for which a policy with zero weights routes in
+    proportion to machine capacity, for either action encoding."""
+    shares = [np.array([1.0 / float(m["service_time"]["mean"]) for m in st["servers"]]) for st in cfg["stages"]]
+    logs = [np.log(x / x.sum()) for x in shares]
+    if cfg.get("action_mode", "flat") == "factorised":
+        return np.concatenate(logs)
+    total = np.zeros(1)
+    for x in logs:                            # routes are listed with the last stage changing fastest
+        total = (total[:, None] + x[None, :]).ravel()
+    return total
+
+
 def train(algo, seed, total=TOTAL_DECISIONS, cell_name=DEFAULT_CELL, action_mode="flat",
-          gamma=None, decision_mode="arrival", variant=""):
+          gamma=None, decision_mode="arrival", variant="", setup="revised"):
     """One training run. `total` is the budget in simulated arrivals. With
     decision_mode="arrival" (the protocol of the revision) that is the number
     of decisions. With "interval" (one decision per minute, as submitted) the
@@ -220,9 +280,10 @@ def train(algo, seed, total=TOTAL_DECISIONS, cell_name=DEFAULT_CELL, action_mode
     cell = load_cell(cell_name, action_mode)
     iat = float(cell["arrival"]["mean"])
     tcfg = dict(cell); tcfg["max_time"] = float(TRAIN_EPISODE_MIN); tcfg["dt"] = 1.0
-    env = FlexFlowSimEnv(config=tcfg, weights=M.BALANCED, decision_mode=decision_mode)
+    make_env = lambda: FlexFlowSimEnv(config=tcfg, weights=M.BALANCED, decision_mode=decision_mode)
+    env = make_env()
     per_ep = int(round(TRAIN_EPISODE_MIN / iat))
-    hp = hyperparams(algo, per_ep)
+    hp = hyperparams(algo, per_ep, setup)
     steps = int(total)
     if decision_mode == "interval":
         if algo != "PPO" or action_mode != "flat":
@@ -233,7 +294,7 @@ def train(algo, seed, total=TOTAL_DECISIONS, cell_name=DEFAULT_CELL, action_mode
     if gamma is not None:
         hp["gamma"] = float(gamma)
     Algo = {"PPO": PPO, "DQN": DQN}[algo]
-    model = Algo("MlpPolicy", env, verbose=0, seed=seed, **hp)
+    model = build(algo, env, make_env, hp, seed, cell)
     tag = f"{cell_name}_{algo}_{action_mode}_s{seed}" + (f"__{variant}" if variant else "")
     run_dir = os.path.join(OUT, "models", tag)
     os.makedirs(run_dir, exist_ok=True)
@@ -248,9 +309,10 @@ def train(algo, seed, total=TOTAL_DECISIONS, cell_name=DEFAULT_CELL, action_mode
             super().__init__(0); self.curve = []
 
         def _on_step(self):
-            if self.num_timesteps % eval_every == 0 and len(self.curve) < N_CHECKPOINTS:
-                short = window_runs(self.model, cell, val_short, short_seeds, mode=decision_mode)
-                long = window_runs(self.model, cell, val_long, long_seeds, mode=decision_mode)
+            if len(self.curve) < N_CHECKPOINTS and self.num_timesteps >= eval_every * (len(self.curve) + 1):
+                with torch.random.fork_rng(devices=[]):      # validation leaves the training stream alone
+                    short = window_runs(self.model, cell, val_short, short_seeds, mode=decision_mode)
+                    long = window_runs(self.model, cell, val_long, long_seeds, mode=decision_mode)
                 k = len(self.curve) + 1
                 self.model.save(os.path.join(run_dir, f"ckpt_{k:02d}"))
                 self.curve.append({"checkpoint": k, "step": int(self.num_timesteps),
@@ -285,9 +347,9 @@ def train(algo, seed, total=TOTAL_DECISIONS, cell_name=DEFAULT_CELL, action_mode
            "algo": algo, "seed": seed, "tag": tag, "variant": variant, "total_decisions": int(total),
            "simulated_arrivals_budget": int(total), "train_steps": steps, "decision_mode": decision_mode,
            "mean_interarrival_min": iat,
-           "train_episode_min": TRAIN_EPISODE_MIN, "hyperparameters": hp,
+           "train_episode_min": TRAIN_EPISODE_MIN, "setup": setup, "hyperparameters": hp,
            "ppo_test_actions": "sampled" if (SAMPLE_PPO_ACTIONS and algo == "PPO") else "most likely",
-           "reward_mode": REWARD_MODE, "holding_cost": M.HOLDING_COST,
+           "information": M.INFO, "validation_rng": "isolated", "reward_mode": REWARD_MODE, "holding_cost": M.HOLDING_COST,
            "train_time_s": train_time, "validation_curve": cb.curve,
            "best_validation_step": best["step"], "best_validation_short_step": short["step"],
            "stable_checkpoints": len(stable),
@@ -316,7 +378,7 @@ def table():
             name = f"{r['algo']} {r['action_mode']}" + (f" [{r['variant']}]" if r.get("variant") else "")
             recs.append({"cell": r["cell"], "routes": r["routes"], "policy": name,
                          "seed": r["seed"], "selection": sel, "train_min": r["train_time_s"] / 60,
-                         "stable": bool(d["completion_fraction"] > 0.995), **d})
+                         "stable": bool(d["completion_fraction"] >= STABLE), **d})
     df = pd.DataFrame(recs)
     df.to_csv(os.path.join(OUT, "steady_agents_by_seed.csv"), index=False)
     # selection rule: the checkpoint chosen on validation runs against the last one
@@ -361,6 +423,7 @@ if __name__ == "__main__":
     ap.add_argument("--arm", choices=sorted(ARMS), help="ablation arm of the training protocol (see ARMS)")
     ap.add_argument("--gamma", type=float, help="discount per decision (default 0.99)")
     ap.add_argument("--decision-mode", default="arrival", choices=["arrival", "interval"])
+    ap.add_argument("--setup", default="revised", choices=["revised", "submitted"], help="learning setup, see hyperparams()")
     ap.add_argument("--variant", default="", help="suffix of the run tag, for runs outside the main grid")
     a = ap.parse_args()
     if a.arm:
@@ -378,4 +441,4 @@ if __name__ == "__main__":
         rules(a.cell)
     else:
         train(a.algo, a.seed, a.total, a.cell, a.action_mode, gamma=a.gamma,
-              decision_mode=a.decision_mode, variant=a.variant)
+              decision_mode=a.decision_mode, variant=a.variant, setup=a.setup)
