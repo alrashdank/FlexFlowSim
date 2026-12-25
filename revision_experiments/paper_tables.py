@@ -574,6 +574,9 @@ def levels(Q, C, q):
                 first += means[42] < min(others)
     q("PPO, seed 42 against the mean of the other four seeds, %: cases, mean, lowest, highest, cases in which seed 42 is the cheapest",
       (len(rel), num(np.mean(rel), 2, True), num(min(rel), 1, True), num(max(rel), 1, True), int(first)))
+    minutes = [r["train_time_s"] / 60 for R in (Q, C) for r in R.main]      # computing time of the main training runs
+    q("main training runs: number, shortest, median and longest in minutes, total in hours",
+      (len(minutes), num(min(minutes), 0), num(float(np.median(minutes)), 0), num(max(minutes), 0), num(sum(minutes) / 60, 0)))
     return {"rules_by_level": (["Instance", "Load", "Shortest queue", "Noisy rule (\u03b8)", "Evolved rule", "Shortest expected delay, committed",
                                 "Composite rule, committed", "Evolved rule, committed", "Shortest expected delay, committed, against the noisy rule (%)",
                                 "Shortest queue at each stage", "Noisy rule above it (%)", "Shortest expected delay, committed, above it (%)"], rules_out),

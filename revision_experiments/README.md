@@ -1,4 +1,6 @@
-# Revision experiments (manuscript T-26-0724)
+# Benchmark experiments: protocol, grid, verification and tables
+
+This folder holds the experiments of the benchmark described in the front page of the repository (manuscript T-26-0724).
 
 Everything here is opt-in. With default arguments `env.py` and `baselines.py`
 reproduce the published version exactly (checked by `test_env_regression.py`).

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below. The article that describes the benchmark is under review; its reference will be added when it is published."
+type: software
+title: "FlexFlowSim: a verified, load-controlled simulation benchmark for routing policies in hybrid flow shops"
+authors:
+  - family-names: Alrashdan
+    given-names: "Khaled R."
+    orcid: "https://orcid.org/0000-0001-6304-9061"
+    affiliation: "College of Technological Studies, Public Authority for Applied Education and Training (PAAET), Kuwait"
+repository-code: "https://github.com/alrashdank/FlexFlowSim"
+license: MIT
+keywords:
+  - discrete-event simulation
+  - simulation benchmark
+  - hybrid flow shop
+  - dispatching rules
+  - reinforcement learning
+  - verification

@@ -1,0 +1,44 @@
+name: tests
+
+on:
+  push:
+    branches: [simulation-revision]
+  pull_request:
+    branches: [simulation-revision]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install simpy gymnasium stable-baselines3 numpy scipy pandas -r revision_experiments/requirements.txt
+
+      - name: Default behaviour equals the published version
+        run: |
+          git show origin/main:env.py > "$RUNNER_TEMP/published_env.py"
+          python revision_experiments/test_env_regression.py "$RUNNER_TEMP/published_env.py"
+
+      - name: Action encodings, added features, committed-jobs observation
+        run: |
+          python revision_experiments/test_factorised.py
+          python revision_experiments/test_revision_features.py
+          python revision_experiments/test_committed_load.py
+
+      - name: Tables are rebuilt from the released result files
+        run: python revision_experiments/paper_tables.py
+
+      - name: Benchmark entry point
+        run: python benchmark.py --cell electronics_2x3x2_load085 --policy ShortestExpectedDelay --information committed
