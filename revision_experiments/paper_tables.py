@@ -548,6 +548,32 @@ def levels(Q, C, q):
             d = pct(two_way(np.array(x) - y), y.mean())
             q(f"{c}, committed: {m} with the most likely action against shortest expected delay, %",
               (len(x), num(d[0], 1, True), num(d[1], 1), "significant" if abs(d[0]) > d[1] else "not significant"))
+    for c in LEARN:                                    # the cheapest PPO variant with committed jobs, against the rule
+        y, best = arr(C.rules[c]["ShortestExpectedDelay"]), None
+        for m in METHODS[:2]:
+            sampled = C.matrix(c, m)
+            likely = np.array([arr(g["committed", f"{c}_{m.replace(' ', '_')}_s{r['seed']}"]) for r in C.models(c, m)
+                               if completion(g["committed", f"{c}_{m.replace(' ', '_')}_s{r['seed']}"]) >= STABLE])
+            for label, x in ((f"{m}, sampled actions", sampled), (f"{m}, most likely action", likely)):
+                if len(x) and (best is None or x.mean() < best[1].mean()):
+                    best = (label, x)
+        d = pct(two_way(best[1] - y), y.mean())
+        q(f"{c}, committed: cheapest PPO variant against shortest expected delay, %",
+          (best[0], num(d[0], 1, True), num(d[1], 1), "significant" if abs(d[0]) > d[1] else "not significant"))
+    rel, first = [], 0                                 # the seed used to choose the learning set-up, against the other four
+    for R in (Q, C):
+        for c in LEARN:
+            for m in METHODS[:2]:
+                runs = R.models(c, m)
+                x = R.matrix(c, m)
+                if len(x) < len(runs) or 42 not in [r["seed"] for r in runs]:
+                    continue                           # only where all five selected models are stable
+                means = dict(zip([r["seed"] for r in runs], x.mean(axis=1)))
+                others = [v for k, v in means.items() if k != 42]
+                rel.append(100 * (means[42] / np.mean(others) - 1))
+                first += means[42] < min(others)
+    q("PPO, seed 42 against the mean of the other four seeds, %: cases, mean, lowest, highest, cases in which seed 42 is the cheapest",
+      (len(rel), num(np.mean(rel), 2, True), num(min(rel), 1, True), num(max(rel), 1, True), int(first)))
     return {"rules_by_level": (["Instance", "Load", "Shortest queue", "Noisy rule (\u03b8)", "Evolved rule", "Shortest expected delay, committed",
                                 "Composite rule, committed", "Evolved rule, committed", "Shortest expected delay, committed, against the noisy rule (%)",
                                 "Shortest queue at each stage", "Noisy rule above it (%)", "Shortest expected delay, committed, above it (%)"], rules_out),
