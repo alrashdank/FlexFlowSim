@@ -1,0 +1,187 @@
+cell,method,seed,simulated_arrivals,minutes
+bakery_2x2_load070,DQN flat,1024,600000,18.5
+bakery_2x2_load070,DQN flat,123,600000,24.7
+bakery_2x2_load070,DQN flat,256,600000,22.0
+bakery_2x2_load070,DQN flat,42,600000,20.3
+bakery_2x2_load070,DQN flat,512,600000,17.7
+bakery_2x2_load070,PPO factorised,1024,600000,17.5
+bakery_2x2_load070,PPO factorised,123,600000,23.2
+bakery_2x2_load070,PPO factorised,256,600000,20.6
+bakery_2x2_load070,PPO factorised,42,600000,18.6
+bakery_2x2_load070,PPO factorised,512,600000,15.8
+bakery_2x2_load070,PPO flat,1024,600000,16.1
+bakery_2x2_load070,PPO flat,123,600000,21.9
+bakery_2x2_load070,PPO flat,256,600000,20.5
+bakery_2x2_load070,PPO flat,42,600000,15.8
+bakery_2x2_load070,PPO flat,512,600000,14.4
+bakery_2x2_load070,composite rule (CMA-ES),,155471,
+bakery_2x2_load070,evolved rule (genetic programming),,289889,0.6
+bakery_2x2_load070,noisy rule (grid),,16195,
+bakery_2x2_load085,DQN flat,1024,600000,19.3
+bakery_2x2_load085,DQN flat,123,600000,17.0
+bakery_2x2_load085,DQN flat,256,600000,18.9
+bakery_2x2_load085,DQN flat,42,600000,20.2
+bakery_2x2_load085,DQN flat,512,600000,19.7
+bakery_2x2_load085,PPO factorised,1024,600000,18.0
+bakery_2x2_load085,PPO factorised,123,600000,15.6
+bakery_2x2_load085,PPO factorised,256,600000,15.4
+bakery_2x2_load085,PPO factorised,42,600000,19.6
+bakery_2x2_load085,PPO factorised,512,600000,18.1
+bakery_2x2_load085,PPO flat,1024,600000,16.7
+bakery_2x2_load085,PPO flat,123,600000,14.5
+bakery_2x2_load085,PPO flat,256,600000,13.8
+bakery_2x2_load085,PPO flat,42,600000,17.3
+bakery_2x2_load085,PPO flat,512,600000,18.8
+bakery_2x2_load085,composite rule (CMA-ES),,188787,
+bakery_2x2_load085,evolved rule (genetic programming),,810210,1.7
+bakery_2x2_load085,noisy rule (grid),,19665,
+bakery_2x2_load095,composite rule (CMA-ES),,421993,
+bakery_2x2_load095,evolved rule (genetic programming),,1876992,4.0
+bakery_2x2_load095,noisy rule (grid),,43958,
+cn_j10c5c1_load070,PPO factorised,1024,600000,20.9
+cn_j10c5c1_load070,PPO factorised,123,600000,26.0
+cn_j10c5c1_load070,PPO factorised,256,600000,26.4
+cn_j10c5c1_load070,PPO factorised,42,600000,21.2
+cn_j10c5c1_load070,PPO factorised,512,600000,22.1
+cn_j10c5c1_load070,PPO flat,1024,600000,16.7
+cn_j10c5c1_load070,PPO flat,123,600000,22.8
+cn_j10c5c1_load070,PPO flat,256,600000,20.5
+cn_j10c5c1_load070,PPO flat,42,600000,17.8
+cn_j10c5c1_load070,PPO flat,512,600000,21.3
+cn_j10c5c1_load070,composite rule (CMA-ES),,416836,
+cn_j10c5c1_load070,evolved rule (genetic programming),,1797606,7.7
+cn_j10c5c1_load070,noisy rule (grid),,43420,
+cn_j10c5c1_load085,PPO factorised,1024,600000,22.3
+cn_j10c5c1_load085,PPO factorised,123,600000,24.5
+cn_j10c5c1_load085,PPO factorised,256,600000,22.8
+cn_j10c5c1_load085,PPO factorised,42,600000,22.3
+cn_j10c5c1_load085,PPO factorised,512,600000,25.8
+cn_j10c5c1_load085,PPO flat,1024,600000,19.4
+cn_j10c5c1_load085,PPO flat,123,600000,19.5
+cn_j10c5c1_load085,PPO flat,256,600000,18.1
+cn_j10c5c1_load085,PPO flat,42,600000,18.4
+cn_j10c5c1_load085,PPO flat,512,600000,25.1
+cn_j10c5c1_load085,composite rule (CMA-ES),,506157,
+cn_j10c5c1_load085,evolved rule (genetic programming),,2351520,9.9
+cn_j10c5c1_load085,noisy rule (grid),,52725,
+cn_j10c5d1_load070,PPO factorised,1024,600000,22.7
+cn_j10c5d1_load070,PPO factorised,123,600000,25.0
+cn_j10c5d1_load070,PPO factorised,256,600000,29.7
+cn_j10c5d1_load070,PPO factorised,42,600000,20.3
+cn_j10c5d1_load070,PPO factorised,512,600000,20.7
+cn_j10c5d1_load070,PPO flat,1024,600000,18.6
+cn_j10c5d1_load070,PPO flat,123,600000,21.6
+cn_j10c5d1_load070,PPO flat,256,600000,23.7
+cn_j10c5d1_load070,PPO flat,42,600000,17.3
+cn_j10c5d1_load070,PPO flat,512,600000,17.1
+cn_j10c5d1_load070,composite rule (CMA-ES),,589967,
+cn_j10c5d1_load070,evolved rule (genetic programming),,2728600,11.6
+cn_j10c5d1_load070,noisy rule (grid),,61455,
+cn_j10c5d1_load085,PPO factorised,1024,600000,23.2
+cn_j10c5d1_load085,PPO factorised,123,600000,27.4
+cn_j10c5d1_load085,PPO factorised,256,600000,29.6
+cn_j10c5d1_load085,PPO factorised,42,600000,24.0
+cn_j10c5d1_load085,PPO factorised,512,600000,23.2
+cn_j10c5d1_load085,PPO factorised [b2400k],1024,2400000,60.5
+cn_j10c5d1_load085,PPO factorised [b2400k],123,2400000,69.6
+cn_j10c5d1_load085,PPO factorised [b2400k],256,2400000,67.7
+cn_j10c5d1_load085,PPO factorised [b2400k],42,2400000,70.4
+cn_j10c5d1_load085,PPO factorised [b2400k],512,2400000,66.7
+cn_j10c5d1_load085,PPO factorised [submitted],1024,600000,30.3
+cn_j10c5d1_load085,PPO factorised [submitted],123,600000,32.7
+cn_j10c5d1_load085,PPO factorised [submitted],256,600000,32.2
+cn_j10c5d1_load085,PPO factorised [submitted],42,600000,32.2
+cn_j10c5d1_load085,PPO factorised [submitted],512,600000,32.4
+cn_j10c5d1_load085,PPO flat,1024,600000,18.7
+cn_j10c5d1_load085,PPO flat,123,600000,21.6
+cn_j10c5d1_load085,PPO flat,256,600000,21.6
+cn_j10c5d1_load085,PPO flat,42,600000,19.6
+cn_j10c5d1_load085,PPO flat,512,600000,19.8
+cn_j10c5d1_load085,PPO flat [b2400k],1024,2400000,52.9
+cn_j10c5d1_load085,PPO flat [b2400k],123,2400000,60.9
+cn_j10c5d1_load085,PPO flat [b2400k],256,2400000,57.2
+cn_j10c5d1_load085,PPO flat [b2400k],42,2400000,62.2
+cn_j10c5d1_load085,PPO flat [b2400k],512,2400000,58.6
+cn_j10c5d1_load085,composite rule (CMA-ES),,716396,
+cn_j10c5d1_load085,evolved rule (genetic programming),,3283480,13.8
+cn_j10c5d1_load085,noisy rule (grid),,74625,
+cn_j15c5c1_load070,PPO factorised,1024,600000,22.5
+cn_j15c5c1_load070,PPO factorised,123,600000,20.2
+cn_j15c5c1_load070,PPO factorised,256,600000,26.8
+cn_j15c5c1_load070,PPO factorised,42,600000,18.9
+cn_j15c5c1_load070,PPO factorised,512,600000,22.9
+cn_j15c5c1_load070,PPO flat,1024,600000,18.5
+cn_j15c5c1_load070,PPO flat,123,600000,16.8
+cn_j15c5c1_load070,PPO flat,256,600000,23.9
+cn_j15c5c1_load070,PPO flat,42,600000,15.8
+cn_j15c5c1_load070,PPO flat,512,600000,16.3
+cn_j15c5c1_load070,composite rule (CMA-ES),,460501,
+cn_j15c5c1_load070,evolved rule (genetic programming),,1937940,8.3
+cn_j15c5c1_load070,noisy rule (grid),,47969,
+cn_j15c5c1_load085,PPO factorised,1024,600000,22.8
+cn_j15c5c1_load085,PPO factorised,123,600000,28.9
+cn_j15c5c1_load085,PPO factorised,256,600000,29.4
+cn_j15c5c1_load085,PPO factorised,42,600000,21.7
+cn_j15c5c1_load085,PPO factorised,512,600000,20.1
+cn_j15c5c1_load085,PPO flat,1024,600000,17.8
+cn_j15c5c1_load085,PPO flat,123,600000,20.4
+cn_j15c5c1_load085,PPO flat,256,600000,24.1
+cn_j15c5c1_load085,PPO flat,42,600000,18.3
+cn_j15c5c1_load085,PPO flat,512,600000,16.4
+cn_j15c5c1_load085,composite rule (CMA-ES),,559183,
+cn_j15c5c1_load085,evolved rule (genetic programming),,2557095,10.9
+cn_j15c5c1_load085,noisy rule (grid),,58248,
+electronics_2x3x2_load070,DQN flat,1024,600000,14.6
+electronics_2x3x2_load070,DQN flat,123,600000,20.2
+electronics_2x3x2_load070,DQN flat,256,600000,17.3
+electronics_2x3x2_load070,DQN flat,42,600000,16.4
+electronics_2x3x2_load070,DQN flat,512,600000,19.2
+electronics_2x3x2_load070,PPO factorised,1024,600000,15.3
+electronics_2x3x2_load070,PPO factorised,123,600000,21.7
+electronics_2x3x2_load070,PPO factorised,256,600000,17.3
+electronics_2x3x2_load070,PPO factorised,42,600000,18.2
+electronics_2x3x2_load070,PPO factorised,512,600000,19.5
+electronics_2x3x2_load070,PPO flat,1024,600000,13.4
+electronics_2x3x2_load070,PPO flat,123,600000,18.4
+electronics_2x3x2_load070,PPO flat,256,600000,14.8
+electronics_2x3x2_load070,PPO flat,42,600000,15.4
+electronics_2x3x2_load070,PPO flat,512,600000,15.0
+electronics_2x3x2_load070,composite rule (CMA-ES),,491520,
+electronics_2x3x2_load070,evolved rule (genetic programming),,1669120,4.3
+electronics_2x3x2_load070,noisy rule (grid),,51200,
+electronics_2x3x2_load085,DQN flat,1024,600000,16.6
+electronics_2x3x2_load085,DQN flat,123,600000,16.9
+electronics_2x3x2_load085,DQN flat,256,600000,18.2
+electronics_2x3x2_load085,DQN flat,42,600000,16.4
+electronics_2x3x2_load085,DQN flat,512,600000,21.3
+electronics_2x3x2_load085,PPO factorised,1024,600000,18.2
+electronics_2x3x2_load085,PPO factorised,123,600000,18.6
+electronics_2x3x2_load085,PPO factorised,256,600000,20.0
+electronics_2x3x2_load085,PPO factorised,42,600000,17.7
+electronics_2x3x2_load085,PPO factorised,512,600000,22.5
+electronics_2x3x2_load085,PPO flat,1024,600000,15.0
+electronics_2x3x2_load085,PPO flat,123,600000,13.8
+electronics_2x3x2_load085,PPO flat,256,600000,16.5
+electronics_2x3x2_load085,PPO flat,42,600000,17.3
+electronics_2x3x2_load085,PPO flat,512,600000,16.4
+electronics_2x3x2_load085,PPO flat [ablA],1024,600000,55.0
+electronics_2x3x2_load085,PPO flat [ablA],123,600000,52.6
+electronics_2x3x2_load085,PPO flat [ablA],256,600000,52.7
+electronics_2x3x2_load085,PPO flat [ablA],42,600000,51.2
+electronics_2x3x2_load085,PPO flat [ablA],512,600000,54.3
+electronics_2x3x2_load085,PPO flat [ablB],1024,600000,15.0
+electronics_2x3x2_load085,PPO flat [ablB],123,600000,12.8
+electronics_2x3x2_load085,PPO flat [ablB],256,600000,13.9
+electronics_2x3x2_load085,PPO flat [ablB],42,600000,12.9
+electronics_2x3x2_load085,PPO flat [ablB],512,600000,15.9
+electronics_2x3x2_load085,PPO flat [ablC],1024,600000,55.3
+electronics_2x3x2_load085,PPO flat [ablC],123,600000,54.0
+electronics_2x3x2_load085,PPO flat [ablC],256,600000,53.2
+electronics_2x3x2_load085,PPO flat [ablC],42,600000,50.6
+electronics_2x3x2_load085,PPO flat [ablC],512,600000,52.4
+electronics_2x3x2_load085,composite rule (CMA-ES),,596845,
+electronics_2x3x2_load085,evolved rule (genetic programming),,2816361,7.6
+electronics_2x3x2_load085,noisy rule (grid),,62171,
+electronics_2x3x2_load095,composite rule (CMA-ES),,1334125,
+electronics_2x3x2_load095,evolved rule (genetic programming),,6350989,16.0
+electronics_2x3x2_load095,noisy rule (grid),,138971,

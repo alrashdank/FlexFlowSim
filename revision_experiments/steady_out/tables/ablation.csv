@@ -1,0 +1,13 @@
+cell,arm,protocol,selection,discount,training_seeds,stable_models,total_cost_rate,total_cost_rate_hw,lead_time
+electronics_2x3x2_load085,A,"decision every minute, discount 0.95 per minute (as submitted)",best_validation,0.95,5,3,133.465,88.533,861.34
+electronics_2x3x2_load085,A,"decision every minute, discount 0.95 per minute (as submitted)",best_validation_short,0.95,5,3,159.012,153.825,1065.39
+electronics_2x3x2_load085,A,"decision every minute, discount 0.95 per minute (as submitted)",final,0.95,5,0,415.583,147.43,2772.75
+electronics_2x3x2_load085,B,"decision per arrival, discount 0.95**IAT per arrival",best_validation,0.673,5,3,148.725,142.943,1001.6
+electronics_2x3x2_load085,B,"decision per arrival, discount 0.95**IAT per arrival",best_validation_short,0.673,5,1,194.392,163.66,1305.44
+electronics_2x3x2_load085,B,"decision per arrival, discount 0.95**IAT per arrival",final,0.673,5,1,283.37,211.899,1947.85
+electronics_2x3x2_load085,C,"decision every minute, discount 0.99**(1/IAT) per minute",best_validation,0.9987,5,5,18.932,0.306,80.65
+electronics_2x3x2_load085,C,"decision every minute, discount 0.99**(1/IAT) per minute",best_validation_short,0.9987,5,4,23.633,12.524,105.12
+electronics_2x3x2_load085,C,"decision every minute, discount 0.99**(1/IAT) per minute",final,0.9987,5,4,34.036,26.369,189.13
+electronics_2x3x2_load085,D,"decision per arrival, discount 0.99 per arrival (the protocol of the revision)",best_validation,0.99,5,5,16.604,0.144,64.49
+electronics_2x3x2_load085,D,"decision per arrival, discount 0.99 per arrival (the protocol of the revision)",best_validation_short,0.99,5,5,16.754,0.307,65.51
+electronics_2x3x2_load085,D,"decision per arrival, discount 0.99 per arrival (the protocol of the revision)",final,0.99,5,5,16.596,0.13,64.43

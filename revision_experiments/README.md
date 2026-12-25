@@ -80,7 +80,7 @@ Run from the repository root, in this order.
 | 17 | `python revision_experiments/test_revision_features.py` | Tests of the holding-cost reward, the window parts and the long-run check |
 | 17b | `python revision_experiments/test_committed_load.py` | Tests of the committed-load observation, the route list, the long run and the random stream of the training |
 | 18 | `python revision_experiments/grid_tables.py` | Tables of the grid in `steady_out/tables` |
-| 19 | `python revision_experiments/paper_tables.py` | Every results table of the paper and every figure quoted in its text, in `steady_out/paper` |
+| 19 | `python revision_experiments/paper_tables.py` | The results tables of the paper and the figures quoted in its text, in `steady_out/paper`, `steady_out_committed/paper` and, for the comparison of the two levels, `paper` |
 
 `pilot_decision_timing.py` is the earlier single-shift pilot (decision timing
 against discount factor); it is kept for the record.

@@ -1,0 +1,172 @@
+{
+ "chosen": {
+  "expression": "add(mul(mul(0.5, mul(0.5, n)), m), n)",
+  "tuning_score": -21.480444773129744,
+  "selection_score": -22.23519609469956
+ },
+ "finalists": [
+  {
+   "expression": "add(mul(mul(0.5, n), m), n)",
+   "tuning_score": -21.342802296153035,
+   "selection_score": -22.721715847933826
+  },
+  {
+   "expression": "add(mul(mul(0.5, add(n, 1.0)), m), n)",
+   "tuning_score": -21.41629390766379,
+   "selection_score": -22.293223714261813
+  },
+  {
+   "expression": "add(mul(mul(min(n, s), n), m), n)",
+   "tuning_score": -21.419001255972443,
+   "selection_score": -22.569192434583165
+  },
+  {
+   "expression": "add(n, mul(m, add(1.0, n)))",
+   "tuning_score": -21.475131924660484,
+   "selection_score": -22.525283280344976
+  },
+  {
+   "expression": "add(mul(mul(0.5, mul(0.5, n)), m), n)",
+   "tuning_score": -21.480444773129744,
+   "selection_score": -22.23519609469956
+  }
+ ],
+ "history": [
+  {
+   "generation": 0,
+   "best_score": -21.50766483982548,
+   "best_size": 5,
+   "best_expression": "add(mul(n, m), m)",
+   "distinct_evaluated": 40
+  },
+  {
+   "generation": 1,
+   "best_score": -21.475131924660484,
+   "best_size": 11,
+   "best_expression": "add(mul(n, m), mul(m, add(1.0, mul(0.5, n))))",
+   "distinct_evaluated": 62
+  },
+  {
+   "generation": 2,
+   "best_score": -21.475131924660484,
+   "best_size": 9,
+   "best_expression": "add(mul(n, m), mul(m, add(1.0, n)))",
+   "distinct_evaluated": 89
+  },
+  {
+   "generation": 3,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 116
+  },
+  {
+   "generation": 4,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 134
+  },
+  {
+   "generation": 5,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 154
+  },
+  {
+   "generation": 6,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 175
+  },
+  {
+   "generation": 7,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 197
+  },
+  {
+   "generation": 8,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 216
+  },
+  {
+   "generation": 9,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 230
+  },
+  {
+   "generation": 10,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 249
+  },
+  {
+   "generation": 11,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 264
+  },
+  {
+   "generation": 12,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 283
+  },
+  {
+   "generation": 13,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 298
+  },
+  {
+   "generation": 14,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 313
+  },
+  {
+   "generation": 15,
+   "best_score": -21.342802296153035,
+   "best_size": 7,
+   "best_expression": "add(mul(mul(0.5, n), m), n)",
+   "distinct_evaluated": 328
+  }
+ ],
+ "settings": {
+  "population": 40,
+  "generations": 15,
+  "tournament": 3,
+  "p_crossover": 0.8,
+  "p_mutation": 0.15,
+  "max_height": 5,
+  "elite": 2,
+  "size_penalty_per_node": 0.002,
+  "seeded_expressions": [
+   "n",
+   "add(mul(n, m), m)",
+   "add(mul(n, m), mul(m, add(1.0, mul(0.5, c))))",
+   "mul(e, m)",
+   "add(mul(add(n, 1.0), m), mul(mul(mul(1.0, s), m), e))",
+   "add(mul(add(n, 1.0), m), mul(mul(mul(8.0, s), m), e))"
+  ],
+  "random_seed": 2026,
+  "tuning_replications": 4,
+  "selection_replications": 8
+ },
+ "distinct_expressions_evaluated": 328,
+ "simulated_arrivals_for_tuning": 1782093.3885477656,
+ "minutes": 11.993066143989562
+}

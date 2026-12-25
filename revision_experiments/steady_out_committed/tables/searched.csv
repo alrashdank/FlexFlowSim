@@ -1,0 +1,13 @@
+cell,noise_parameter,composite_w_service,composite_w_cost,evolved_expression,evolved_population,evolved_generations,evolved_expressions_evaluated
+bakery_2x2_load070,0.0,3.5817,2.8017,"add(n, div(div(n, max(s, e)), max(s, div(n, m))))",40,15,340
+bakery_2x2_load085,0.0,0.0004,0.4472,"max(n, e)",40,15,323
+bakery_2x2_load095,0.0,1.4858,2.3265,"mul(n, mul(n, mul(mul(1.9, mul(n, mul(mul(1.9, m), mul(add(1.0, mul(add(e, e), s)), n)))), mul(add(1.0, n), n))))",40,15,418
+cn_j10c5c1_load070,0.25,0.549,0.1127,"add(mul(n, min(1.88, e)), mul(m, n))",40,15,287
+cn_j10c5c1_load085,0.0,0.549,0.1127,"add(mul(mul(0.5, mul(0.5, n)), m), n)",40,15,328
+cn_j10c5d1_load070,0.0,0.549,0.1127,"add(mul(mul(0.5, add(n, 1.0)), m), n)",40,15,369
+cn_j10c5d1_load085,0.25,0.549,0.1127,"add(mul(n, m), 0.5)",40,15,380
+cn_j15c5c1_load070,0.25,1.4088,0.2421,"add(mul(n, m), mul(m, 0.5))",40,15,377
+cn_j15c5c1_load085,0.25,0.549,0.1127,"add(mul(n, n), mul(m, add(1.0, n)))",40,15,388
+electronics_2x3x2_load070,0.0,0.2521,0.2095,"add(sub(n, c), mul(n, m))",40,15,278
+electronics_2x3x2_load085,0.25,0.4748,0.0023,"add(mul(min(add(s, mul(min(add(s, n), sub(m, 0.12)), div(n, c))), sub(m, 0.12)), mul(n, m)), n)",40,15,376
+electronics_2x3x2_load095,0.0,0.4254,0.1218,n,40,15,167

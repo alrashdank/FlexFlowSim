@@ -55,3 +55,6 @@ grid_results*.zip
 !revision_experiments/steady_out_committed/**/*.csv
 !revision_experiments/verification_out/*.csv
 revision_experiments/steady_out*/paper/
+revision_experiments/paper/
+revision_experiments/steady_out*/_grid/logs/
+revision_experiments/steady_out*/_grid/done/

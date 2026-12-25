@@ -1,0 +1,208 @@
+cell,information,policy,kind,runs,stable,largest_machine_load,total_cost_rate,total_cost_rate_hw,lead_time,lead_time_hw,cost_per_unit,completion_fraction
+bakery_2x2_load070,committed,ShortestQueue,rule,10 replications,True,,6.338,0.219,81.27,2.87,105.99,1.0
+bakery_2x2_load070,committed,LeastUtilised,rule,10 replications,True,,6.338,0.219,81.27,2.87,105.99,1.0
+bakery_2x2_load070,committed,ProportionalRandom,rule,10 replications,True,0.7,7.527,0.408,114.4,7.37,107.82,1.0
+bakery_2x2_load070,committed,RoundRobin,published baseline,10 replications,True,0.808,6.677,0.287,92.71,4.37,104.57,1.0
+bakery_2x2_load070,committed,Random,published baseline,10 replications,True,0.808,8.03,0.564,129.68,11.33,108.06,1.0
+bakery_2x2_load070,committed,FastServerFirst,published baseline,10 replications,False,1.235,,,,,,0.8659
+bakery_2x2_load070,committed,SPT,published baseline,10 replications,False,1.235,,,,,,0.8659
+bakery_2x2_load070,committed,LPT,published baseline,10 replications,False,1.616,,,,,,0.6004
+bakery_2x2_load070,committed,CostMinimising,published baseline,10 replications,False,1.616,,,,,,0.6004
+bakery_2x2_load070,committed,ShortestExpectedDelay,rule,10 replications,True,,6.338,0.218,81.27,2.85,105.99,1.0
+bakery_2x2_load070,committed,TunedComposite,searched rule,10 replications,True,,6.369,0.214,84.25,2.78,103.84,1.0
+bakery_2x2_load070,committed,GeneticProgramming,searched rule,10 replications,True,,6.397,0.207,83.23,2.56,105.83,1.0
+bakery_2x2_load070,committed,NoisyExpectedDelay,searched rule,10 replications,True,,6.338,0.218,81.27,2.85,105.99,1.0
+bakery_2x2_load085,committed,ShortestQueue,rule,10 replications,True,,9.636,1.875,131.89,35.91,99.81,1.0
+bakery_2x2_load085,committed,LeastUtilised,rule,10 replications,True,,9.636,1.875,131.88,35.91,99.81,1.0
+bakery_2x2_load085,committed,ProportionalRandom,rule,10 replications,True,0.85,12.734,1.625,201.1,30.72,105.84,1.0
+bakery_2x2_load085,committed,RoundRobin,published baseline,10 replications,True,0.981,16.342,6.856,282.14,146.18,112.82,1.0
+bakery_2x2_load085,committed,Random,published baseline,10 replications,True,0.981,23.289,7.237,453.97,160.89,130.01,1.0
+bakery_2x2_load085,committed,FastServerFirst,published baseline,10 replications,False,1.499,,,,,,0.6493
+bakery_2x2_load085,committed,SPT,published baseline,10 replications,False,1.499,,,,,,0.6493
+bakery_2x2_load085,committed,LPT,published baseline,10 replications,False,1.962,,,,,,0.4287
+bakery_2x2_load085,committed,CostMinimising,published baseline,10 replications,False,1.962,,,,,,0.4287
+bakery_2x2_load085,committed,ShortestExpectedDelay,rule,10 replications,True,,9.629,1.881,131.69,36.03,99.81,1.0
+bakery_2x2_load085,committed,TunedComposite,searched rule,10 replications,True,,9.4,1.543,128.85,29.14,97.44,1.0
+bakery_2x2_load085,committed,GeneticProgramming,searched rule,10 replications,True,,9.379,1.127,127.91,20.53,98.09,1.0
+bakery_2x2_load085,committed,NoisyExpectedDelay,searched rule,10 replications,True,,9.629,1.881,131.69,36.03,99.81,1.0
+bakery_2x2_load095,committed,ShortestQueue,rule,10 replications,True,,18.362,4.554,291.0,87.24,111.06,1.0
+bakery_2x2_load095,committed,LeastUtilised,rule,10 replications,True,,18.354,4.559,290.83,87.37,111.04,1.0
+bakery_2x2_load095,committed,ProportionalRandom,rule,10 replications,True,0.95,24.483,4.689,417.68,90.01,122.78,1.0
+bakery_2x2_load095,committed,RoundRobin,published baseline,10 replications,False,1.097,,,,,,0.9578
+bakery_2x2_load095,committed,Random,published baseline,10 replications,False,1.097,,,,,,0.941
+bakery_2x2_load095,committed,FastServerFirst,published baseline,10 replications,False,1.676,,,,,,0.0804
+bakery_2x2_load095,committed,SPT,published baseline,10 replications,False,1.676,,,,,,0.0804
+bakery_2x2_load095,committed,LPT,published baseline,10 replications,False,2.193,,,,,,0.0
+bakery_2x2_load095,committed,CostMinimising,published baseline,10 replications,False,2.193,,,,,,0.0
+bakery_2x2_load095,committed,ShortestExpectedDelay,rule,10 replications,True,,18.4,4.804,291.73,92.15,111.1,1.0
+bakery_2x2_load095,committed,TunedComposite,searched rule,10 replications,True,,18.369,4.069,293.97,78.69,109.35,1.0
+bakery_2x2_load095,committed,GeneticProgramming,searched rule,10 replications,True,,18.691,4.82,297.75,93.98,111.55,1.0
+bakery_2x2_load095,committed,NoisyExpectedDelay,searched rule,10 replications,True,,18.4,4.804,291.73,92.15,111.1,1.0
+cn_j10c5c1_load070,committed,ShortestQueue,rule,10 replications,True,,17.591,0.319,86.92,1.02,107.33,1.0
+cn_j10c5c1_load070,committed,LeastUtilised,rule,10 replications,True,,17.553,0.302,86.38,0.98,107.54,1.0
+cn_j10c5c1_load070,committed,ProportionalRandom,rule,10 replications,True,0.7,19.75,0.48,108.97,2.37,109.17,1.0
+cn_j10c5c1_load070,committed,RoundRobin,published baseline,10 replications,True,0.875,33.291,1.435,246.05,9.64,121.81,1.0
+cn_j10c5c1_load070,committed,Random,published baseline,10 replications,True,0.875,22.304,1.196,135.34,9.33,110.73,1.0
+cn_j10c5c1_load070,committed,FastServerFirst,published baseline,10 replications,False,1.205,,,,,,0.8942
+cn_j10c5c1_load070,committed,SPT,published baseline,10 replications,False,1.205,,,,,,0.8942
+cn_j10c5c1_load070,committed,LPT,published baseline,10 replications,False,1.807,,,,,,0.4991
+cn_j10c5c1_load070,committed,CostMinimising,published baseline,10 replications,False,1.807,,,,,,0.4991
+cn_j10c5c1_load070,committed,ShortestExpectedDelay,rule,10 replications,True,,17.539,0.302,86.0,0.91,107.71,1.0
+cn_j10c5c1_load070,committed,TunedComposite,searched rule,10 replications,True,,17.553,0.316,86.36,1.16,107.55,1.0
+cn_j10c5c1_load070,committed,GeneticProgramming,searched rule,10 replications,True,,17.556,0.293,86.47,0.81,107.44,1.0
+cn_j10c5c1_load070,committed,NoisyExpectedDelay,searched rule,10 replications,True,,17.558,0.294,86.22,0.92,107.68,1.0
+cn_j10c5c1_load085,committed,ShortestQueue,rule,10 replications,True,,22.172,0.639,103.75,3.57,97.91,1.0
+cn_j10c5c1_load085,committed,LeastUtilised,rule,10 replications,True,,21.984,0.593,101.95,2.99,97.96,1.0
+cn_j10c5c1_load085,committed,ProportionalRandom,rule,10 replications,True,0.85,26.879,1.238,142.68,7.72,101.62,1.0
+cn_j10c5c1_load085,committed,RoundRobin,published baseline,10 replications,False,1.063,,,,,,1.0
+cn_j10c5c1_load085,committed,Random,published baseline,10 replications,False,1.063,,,,,,0.9996
+cn_j10c5c1_load085,committed,FastServerFirst,published baseline,10 replications,False,1.463,,,,,,0.6815
+cn_j10c5c1_load085,committed,SPT,published baseline,10 replications,False,1.463,,,,,,0.6815
+cn_j10c5c1_load085,committed,LPT,published baseline,10 replications,False,2.194,,,,,,0.3529
+cn_j10c5c1_load085,committed,CostMinimising,published baseline,10 replications,False,2.194,,,,,,0.3529
+cn_j10c5c1_load085,committed,ShortestExpectedDelay,rule,10 replications,True,,21.986,0.588,101.8,2.91,98.12,1.0
+cn_j10c5c1_load085,committed,TunedComposite,searched rule,10 replications,True,,22.037,0.645,102.36,3.41,98.01,1.0
+cn_j10c5c1_load085,committed,GeneticProgramming,searched rule,10 replications,True,,21.983,0.629,102.08,3.46,97.83,1.0
+cn_j10c5c1_load085,committed,NoisyExpectedDelay,searched rule,10 replications,True,,21.986,0.588,101.8,2.91,98.12,1.0
+cn_j10c5d1_load070,committed,ShortestQueue,rule,10 replications,True,,24.367,0.461,95.27,1.52,92.38,1.0
+cn_j10c5d1_load070,committed,LeastUtilised,rule,10 replications,True,,24.216,0.426,94.07,1.24,92.4,1.0
+cn_j10c5d1_load070,committed,ProportionalRandom,rule,10 replications,True,0.7,30.023,0.93,134.71,4.04,96.15,1.0
+cn_j10c5d1_load070,committed,RoundRobin,published baseline,10 replications,True,0.863,73.646,2.733,439.37,12.51,125.92,1.0
+cn_j10c5d1_load070,committed,Random,published baseline,10 replications,True,0.863,35.929,2.132,176.9,12.45,99.42,1.0
+cn_j10c5d1_load070,committed,FastServerFirst,published baseline,10 replications,False,1.727,,,,,,0.5352
+cn_j10c5d1_load070,committed,SPT,published baseline,10 replications,False,1.727,,,,,,0.5352
+cn_j10c5d1_load070,committed,LPT,published baseline,10 replications,False,2.59,,,,,,0.2609
+cn_j10c5d1_load070,committed,CostMinimising,published baseline,10 replications,False,2.59,,,,,,0.2609
+cn_j10c5d1_load070,committed,ShortestExpectedDelay,rule,10 replications,True,,24.231,0.45,93.88,1.41,92.72,1.0
+cn_j10c5d1_load070,committed,TunedComposite,searched rule,10 replications,True,,24.19,0.442,93.81,1.33,92.48,1.0
+cn_j10c5d1_load070,committed,GeneticProgramming,searched rule,10 replications,True,,24.217,0.442,93.99,1.3,92.49,1.0
+cn_j10c5d1_load070,committed,NoisyExpectedDelay,searched rule,10 replications,True,,24.231,0.45,93.88,1.41,92.72,1.0
+cn_j10c5d1_load085,committed,ShortestQueue,rule,10 replications,True,,32.158,0.687,118.7,2.81,86.7,1.0
+cn_j10c5d1_load085,committed,LeastUtilised,rule,10 replications,True,,31.581,0.585,115.17,2.4,86.54,1.0
+cn_j10c5d1_load085,committed,ProportionalRandom,rule,10 replications,True,0.85,47.49,1.736,208.07,8.12,95.61,1.0
+cn_j10c5d1_load085,committed,RoundRobin,published baseline,10 replications,False,1.048,,,,,,0.9995
+cn_j10c5d1_load085,committed,Random,published baseline,10 replications,False,1.048,,,,,,0.9999
+cn_j10c5d1_load085,committed,FastServerFirst,published baseline,10 replications,False,2.097,,,,,,0.3837
+cn_j10c5d1_load085,committed,SPT,published baseline,10 replications,False,2.097,,,,,,0.3837
+cn_j10c5d1_load085,committed,LPT,published baseline,10 replications,False,3.145,,,,,,0.1543
+cn_j10c5d1_load085,committed,CostMinimising,published baseline,10 replications,False,3.145,,,,,,0.1543
+cn_j10c5d1_load085,committed,ShortestExpectedDelay,rule,10 replications,True,,31.776,0.607,116.12,2.62,86.86,1.0
+cn_j10c5d1_load085,committed,TunedComposite,searched rule,10 replications,True,,31.632,0.546,115.4,2.1,86.59,1.0
+cn_j10c5d1_load085,committed,GeneticProgramming,searched rule,10 replications,True,,31.553,0.581,114.94,2.45,86.54,1.0
+cn_j10c5d1_load085,committed,NoisyExpectedDelay,searched rule,10 replications,True,,31.685,0.517,115.6,2.06,86.74,1.0
+cn_j15c5c1_load070,committed,ShortestQueue,rule,10 replications,True,,19.079,0.457,89.16,1.48,101.52,1.0
+cn_j15c5c1_load070,committed,LeastUtilised,rule,10 replications,True,,19.0,0.462,88.35,1.59,101.59,1.0
+cn_j15c5c1_load070,committed,ProportionalRandom,rule,10 replications,True,0.7,21.734,0.655,113.39,2.9,103.62,1.0
+cn_j15c5c1_load070,committed,RoundRobin,published baseline,10 replications,True,0.875,44.601,2.469,321.51,15.03,123.37,1.0
+cn_j15c5c1_load070,committed,Random,published baseline,10 replications,True,0.875,24.429,1.302,138.63,8.46,105.13,1.0
+cn_j15c5c1_load070,committed,FastServerFirst,published baseline,10 replications,False,1.329,,,,,,0.7885
+cn_j15c5c1_load070,committed,SPT,published baseline,10 replications,False,1.329,,,,,,0.7885
+cn_j15c5c1_load070,committed,LPT,published baseline,10 replications,False,1.994,,,,,,0.4251
+cn_j15c5c1_load070,committed,CostMinimising,published baseline,10 replications,False,1.994,,,,,,0.4251
+cn_j15c5c1_load070,committed,ShortestExpectedDelay,rule,10 replications,True,,18.975,0.443,87.83,1.43,101.86,1.0
+cn_j15c5c1_load070,committed,TunedComposite,searched rule,10 replications,True,,18.997,0.462,87.96,1.57,101.92,1.0
+cn_j15c5c1_load070,committed,GeneticProgramming,searched rule,10 replications,True,,18.984,0.448,88.09,1.48,101.73,1.0
+cn_j15c5c1_load070,committed,NoisyExpectedDelay,searched rule,10 replications,True,,18.993,0.437,88.01,1.38,101.85,1.0
+cn_j15c5c1_load085,committed,ShortestQueue,rule,10 replications,True,,23.935,0.86,105.44,4.46,93.65,1.0
+cn_j15c5c1_load085,committed,LeastUtilised,rule,10 replications,True,,23.608,0.792,102.85,3.96,93.56,1.0
+cn_j15c5c1_load085,committed,ProportionalRandom,rule,10 replications,True,0.85,29.208,1.465,145.34,8.43,97.53,1.0
+cn_j15c5c1_load085,committed,RoundRobin,published baseline,10 replications,False,1.063,,,,,,0.9997
+cn_j15c5c1_load085,committed,Random,published baseline,10 replications,False,1.063,,,,,,1.0
+cn_j15c5c1_load085,committed,FastServerFirst,published baseline,10 replications,False,1.614,,,,,,0.6016
+cn_j15c5c1_load085,committed,SPT,published baseline,10 replications,False,1.614,,,,,,0.6016
+cn_j15c5c1_load085,committed,LPT,published baseline,10 replications,False,2.422,,,,,,0.3002
+cn_j15c5c1_load085,committed,CostMinimising,published baseline,10 replications,False,2.422,,,,,,0.3002
+cn_j15c5c1_load085,committed,ShortestExpectedDelay,rule,10 replications,True,,23.666,0.746,103.06,3.59,93.84,1.0
+cn_j15c5c1_load085,committed,TunedComposite,searched rule,10 replications,True,,23.605,0.749,102.71,3.76,93.64,1.0
+cn_j15c5c1_load085,committed,GeneticProgramming,searched rule,10 replications,True,,23.74,0.753,103.83,3.92,93.72,1.0
+cn_j15c5c1_load085,committed,NoisyExpectedDelay,searched rule,10 replications,True,,23.667,0.882,103.06,4.63,93.83,1.0
+electronics_2x3x2_load070,committed,ShortestQueue,rule,10 replications,True,,11.796,0.126,45.72,0.59,63.69,1.0
+electronics_2x3x2_load070,committed,LeastUtilised,rule,10 replications,True,,11.723,0.131,44.75,0.64,64.0,1.0
+electronics_2x3x2_load070,committed,ProportionalRandom,rule,10 replications,True,0.7,14.208,0.272,65.39,1.62,66.35,1.0
+electronics_2x3x2_load070,committed,RoundRobin,published baseline,10 replications,True,0.996,28.125,6.96,182.1,56.05,80.79,1.0
+electronics_2x3x2_load070,committed,Random,published baseline,10 replications,True,0.996,39.05,8.429,275.84,72.35,94.47,1.0
+electronics_2x3x2_load070,committed,FastServerFirst,published baseline,10 replications,False,1.6,,,,,,0.5936
+electronics_2x3x2_load070,committed,SPT,published baseline,10 replications,False,1.6,,,,,,0.5936
+electronics_2x3x2_load070,committed,LPT,published baseline,10 replications,False,2.987,,,,,,0.177
+electronics_2x3x2_load070,committed,CostMinimising,published baseline,10 replications,False,2.987,,,,,,0.177
+electronics_2x3x2_load070,committed,ShortestExpectedDelay,rule,10 replications,True,,11.8,0.11,44.82,0.56,64.65,1.0
+electronics_2x3x2_load070,committed,TunedComposite,searched rule,10 replications,True,,11.708,0.119,44.79,0.56,63.81,1.0
+electronics_2x3x2_load070,committed,GeneticProgramming,searched rule,10 replications,True,,11.727,0.133,44.86,0.65,63.92,1.0
+electronics_2x3x2_load070,committed,NoisyExpectedDelay,searched rule,10 replications,True,,11.8,0.11,44.82,0.56,64.65,1.0
+electronics_2x3x2_load085,committed,ShortestQueue,rule,10 replications,True,,15.957,1.126,60.31,6.02,62.02,1.0
+electronics_2x3x2_load085,committed,LeastUtilised,rule,10 replications,True,,15.731,0.966,58.47,4.96,62.2,1.0
+electronics_2x3x2_load085,committed,ProportionalRandom,rule,10 replications,True,0.85,22.474,2.16,103.61,13.11,68.5,1.0
+electronics_2x3x2_load085,committed,RoundRobin,published baseline,10 replications,False,1.209,,,,,,0.9638
+electronics_2x3x2_load085,committed,Random,published baseline,10 replications,False,1.209,,,,,,0.9639
+electronics_2x3x2_load085,committed,FastServerFirst,published baseline,10 replications,False,1.943,,,,,,0.4436
+electronics_2x3x2_load085,committed,SPT,published baseline,10 replications,False,1.943,,,,,,0.4436
+electronics_2x3x2_load085,committed,LPT,published baseline,10 replications,False,3.627,,,,,,0.0971
+electronics_2x3x2_load085,committed,CostMinimising,published baseline,10 replications,False,3.627,,,,,,0.0971
+electronics_2x3x2_load085,committed,ShortestExpectedDelay,rule,10 replications,True,,15.911,0.966,59.18,5.01,62.82,1.0
+electronics_2x3x2_load085,committed,TunedComposite,searched rule,10 replications,True,,15.853,0.994,59.06,5.16,62.53,1.0
+electronics_2x3x2_load085,committed,GeneticProgramming,searched rule,10 replications,True,,15.766,1.003,58.52,5.23,62.4,1.0
+electronics_2x3x2_load085,committed,NoisyExpectedDelay,searched rule,10 replications,True,,15.986,1.001,59.68,5.18,62.92,1.0
+electronics_2x3x2_load095,committed,ShortestQueue,rule,10 replications,True,,24.454,1.915,102.63,11.09,66.44,1.0
+electronics_2x3x2_load095,committed,LeastUtilised,rule,10 replications,True,,23.934,2.263,99.06,13.0,66.44,1.0
+electronics_2x3x2_load095,committed,ProportionalRandom,rule,10 replications,True,0.95,43.87,5.543,217.78,32.6,84.03,1.0
+electronics_2x3x2_load095,committed,RoundRobin,published baseline,10 replications,False,1.351,,,,,,0.8204
+electronics_2x3x2_load095,committed,Random,published baseline,10 replications,False,1.351,,,,,,0.8215
+electronics_2x3x2_load095,committed,FastServerFirst,published baseline,10 replications,False,2.171,,,,,,0.0
+electronics_2x3x2_load095,committed,SPT,published baseline,10 replications,False,2.171,,,,,,0.0
+electronics_2x3x2_load095,committed,LPT,published baseline,10 replications,False,4.053,,,,,,0.0
+electronics_2x3x2_load095,committed,CostMinimising,published baseline,10 replications,False,4.053,,,,,,0.0
+electronics_2x3x2_load095,committed,ShortestExpectedDelay,rule,10 replications,True,,23.654,1.917,97.31,10.97,66.54,1.0
+electronics_2x3x2_load095,committed,TunedComposite,searched rule,10 replications,True,,23.455,2.067,96.44,12.09,66.13,1.0
+electronics_2x3x2_load095,committed,GeneticProgramming,searched rule,10 replications,True,,24.454,1.915,102.63,11.09,66.44,1.0
+electronics_2x3x2_load095,committed,NoisyExpectedDelay,searched rule,10 replications,True,,23.654,1.917,97.31,10.97,66.54,1.0
+bakery_2x2_load085,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,9.55,1.832,129.93,35.05,99.68,1.0
+bakery_2x2_load085,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,9.539,1.832,129.69,35.06,99.67,1.0
+electronics_2x3x2_load085,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,15.439,0.967,56.16,5.03,62.25,1.0
+electronics_2x3x2_load085,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,15.635,0.941,56.6,4.85,63.31,1.0
+cn_j10c5c1_load085,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,20.93,0.561,92.49,2.93,97.8,1.0
+cn_j10c5c1_load085,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,21.212,0.686,94.78,3.99,98.12,1.0
+cn_j10c5d1_load085,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,29.036,0.527,100.04,2.15,85.45,1.0
+cn_j10c5d1_load085,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,29.216,0.539,101.0,2.15,85.57,1.0
+cn_j15c5c1_load085,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,22.269,0.89,91.97,4.78,93.27,1.0
+cn_j15c5c1_load085,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,22.21,0.626,91.53,3.03,93.24,1.0
+bakery_2x2_load070,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,6.321,0.233,80.58,3.36,106.11,1.0
+bakery_2x2_load070,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,6.322,0.233,80.59,3.34,106.12,1.0
+electronics_2x3x2_load070,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,11.551,0.097,42.69,0.51,64.45,1.0
+electronics_2x3x2_load070,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,11.628,0.121,42.49,0.65,65.37,1.0
+cn_j10c5c1_load070,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,16.842,0.276,78.15,0.77,107.83,1.0
+cn_j10c5c1_load070,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,16.936,0.284,79.04,0.88,108.02,1.0
+cn_j10c5d1_load070,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,22.661,0.384,82.52,1.16,91.97,1.0
+cn_j10c5d1_load070,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,22.696,0.383,82.74,1.13,92.04,1.0
+cn_j15c5c1_load070,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,18.095,0.406,79.07,1.28,101.81,1.0
+cn_j15c5c1_load070,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,18.079,0.404,78.93,1.27,101.8,1.0
+bakery_2x2_load095,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,18.76,4.948,297.83,95.42,111.63,1.0
+bakery_2x2_load095,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,18.773,4.944,298.06,95.45,111.65,1.0
+electronics_2x3x2_load095,committed,PerStageShortestQueue,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,23.287,2.06,95.06,11.88,66.02,1.0
+electronics_2x3x2_load095,committed,PerStageShortestExpectedDelay,reference: machine chosen at each stage (not a policy of the benchmark),10 replications,True,,23.629,1.825,96.43,10.41,67.22,1.0
+bakery_2x2_load070,committed,DQN flat,learned,5 stable of 5 models,True,,6.333,0.205,82.83,2.57,104.31,1.0
+bakery_2x2_load070,committed,PPO factorised,learned,5 stable of 5 models,True,,6.326,0.21,82.94,2.49,103.98,1.0
+bakery_2x2_load070,committed,PPO flat,learned,5 stable of 5 models,True,,6.354,0.222,83.84,2.72,103.83,1.0
+bakery_2x2_load085,committed,DQN flat,learned,5 stable of 5 models,True,,9.376,1.224,127.95,22.45,97.84,1.0
+bakery_2x2_load085,committed,PPO factorised,learned,5 stable of 5 models,True,,9.532,1.601,131.06,30.05,98.29,1.0
+bakery_2x2_load085,committed,PPO flat,learned,5 stable of 5 models,True,,9.675,1.63,134.4,30.68,98.38,1.0
+cn_j10c5c1_load070,committed,PPO factorised,learned,5 stable of 5 models,True,,17.832,0.315,89.08,1.02,107.86,1.0
+cn_j10c5c1_load070,committed,PPO flat,learned,5 stable of 5 models,True,,18.104,0.321,91.87,1.03,108.1,1.0
+cn_j10c5c1_load085,committed,PPO factorised,learned,5 stable of 5 models,True,,22.99,0.725,110.28,3.96,98.78,1.0
+cn_j10c5c1_load085,committed,PPO flat,learned,5 stable of 5 models,True,,23.517,0.783,114.67,4.38,99.19,1.0
+cn_j10c5d1_load070,committed,PPO factorised,learned,5 stable of 5 models,True,,24.963,0.488,99.29,1.61,92.9,1.0
+cn_j10c5d1_load070,committed,PPO flat,learned,5 stable of 5 models,True,,25.661,0.519,104.07,1.85,93.48,1.0
+cn_j10c5d1_load085,committed,PPO factorised,learned,5 stable of 5 models,True,,34.465,0.674,131.99,2.77,88.13,1.0
+cn_j10c5d1_load085,committed,PPO factorised [b2400k],learned,5 stable of 5 models,True,,33.521,0.699,126.52,3.03,87.58,1.0
+cn_j10c5d1_load085,committed,PPO factorised [submitted],learned,5 stable of 5 models,True,,44.616,2.355,191.0,12.76,94.0,1.0
+cn_j10c5d1_load085,committed,PPO flat,learned,5 stable of 5 models,True,,37.162,2.205,148.02,13.6,89.82,1.0
+cn_j10c5d1_load085,committed,PPO flat [b2400k],learned,5 stable of 5 models,True,,34.265,0.776,130.94,3.63,87.92,1.0
+cn_j15c5c1_load070,committed,PPO factorised,learned,5 stable of 5 models,True,,19.348,0.474,91.29,1.65,102.13,1.0
+cn_j15c5c1_load070,committed,PPO flat,learned,5 stable of 5 models,True,,19.591,0.489,93.48,1.75,102.34,1.0
+cn_j15c5c1_load085,committed,PPO factorised,learned,5 stable of 5 models,True,,24.732,0.844,111.26,4.28,94.5,1.0
+cn_j15c5c1_load085,committed,PPO flat,learned,5 stable of 5 models,True,,25.306,0.854,115.7,4.45,94.87,1.0
+electronics_2x3x2_load070,committed,DQN flat,learned,5 stable of 5 models,True,,35.96,41.833,241.09,337.59,92.4,1.0
+electronics_2x3x2_load070,committed,PPO factorised,learned,5 stable of 5 models,True,,11.781,0.127,45.68,0.8,63.6,1.0
+electronics_2x3x2_load070,committed,PPO flat,learned,5 stable of 5 models,True,,11.796,0.132,45.82,0.69,63.59,1.0
+electronics_2x3x2_load085,committed,DQN flat,learned,3 stable of 5 models,False,,17.705,1.751,72.71,14.33,63.08,0.9925
+electronics_2x3x2_load085,committed,PPO factorised,learned,5 stable of 5 models,True,,16.246,1.041,62.08,5.42,62.5,1.0
+electronics_2x3x2_load085,committed,PPO flat,learned,5 stable of 5 models,True,,16.385,1.326,62.96,7.49,62.71,1.0

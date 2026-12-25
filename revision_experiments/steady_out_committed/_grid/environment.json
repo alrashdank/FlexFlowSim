@@ -1,0 +1,16 @@
+{
+ "python": "3.13.18",
+ "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+ "cpu_count": 4,
+ "processor": "x86_64",
+ "numpy": "2.5.5",
+ "scipy": "1.18.1",
+ "pandas": "3.1.2",
+ "simpy": "4.1.2",
+ "gymnasium": "1.4.0",
+ "torch": "2.15.0+cu132",
+ "stable_baselines3": "2.9.2",
+ "cma": "4.6.0",
+ "deap": "1.4",
+ "git_commit": "463d60cfdbdd98d9a5c55c4df3bbe4f95209ed34-dirty"
+}

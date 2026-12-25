@@ -4,13 +4,12 @@ Tables and quoted figures of the paper, built from the released result files
 
 Usage (repository root):
     python revision_experiments/paper_tables.py
-    python revision_experiments/paper_tables.py --results revision_experiments/steady_out_committed
-    python revision_experiments/paper_tables.py --results DIR --verification DIR --out DIR
 
-Reads   steady_out/ (results of run_grid.py, greedy_eval.py, policy_diagnostics.py,
-        warmup_sensitivity.py), verification_out/ and configs/.
-Writes  steady_out/paper/<table>.csv, one file per table, and
-        steady_out/paper/quoted_figures.csv with every figure quoted in the text.
+Reads   steady_out/ and steady_out_committed/ (results of run_grid.py at the two
+        information levels), verification_out/ and configs/.
+Writes  <folder>/paper/<table>.csv for each level, one file per table, with
+        quoted_figures.csv, and revision_experiments/paper/ for the tables and
+        figures that compare the two levels.
 
 Rules applied:
   - The cost of a run is its total cost per minute: operating cost per minute
@@ -21,6 +20,10 @@ Rules applied:
   - Policies are compared on the same replications (paired by seed).
   - Rules: t-interval over the 10 replications. Learned policies: training seed
     and test replication are crossed random factors; see two_way().
+  - The learned policies of a level are compared with one rule named in advance:
+    the noisy rule when only queues are observed, shortest expected delay when
+    the committed jobs are observed as well. They are also compared with the
+    rule that has the lowest test mean in the cell, which favours the rules.
 """
 import argparse
 import csv
@@ -44,6 +47,10 @@ FIVE = [c for c in LEARN if c.startswith("cn_")]
 SEARCHED = ("NoisyExpectedDelay", "TunedComposite", "GeneticProgramming")
 STATE = ("ShortestQueue", "ShortestExpectedDelay") + SEARCHED
 METHODS = ("PPO flat", "PPO factorised", "DQN flat")
+REFERENCE = {"queue": "NoisyExpectedDelay", "committed": "ShortestExpectedDelay"}
+NAMES = {"ShortestQueue": "shortest queue", "ShortestExpectedDelay": "shortest expected delay", "NoisyExpectedDelay": "noisy rule",
+         "TunedComposite": "composite rule", "GeneticProgramming": "evolved rule", "CostAware": "noisy rule with cost term",
+         "LeastUtilised": "least utilised", "ProportionalRandom": "proportional random"}
 
 
 # ── statistics ──────────────────────────────────────────────────────────────
@@ -94,6 +101,11 @@ def diff(v):
     return f"{num(v[0], 2, True)} \u00b1 {num(v[1])}" + ("*" if abs(v[0]) > v[1] else "")
 
 
+def pct(d, base):
+    """A difference and its interval as a percentage of a reference mean."""
+    return tuple(100 * x / base for x in d)
+
+
 def split(cell):
     inst, load = cell.rsplit("_load", 1)
     return INSTANCES[inst], f"0.{load[1:]}"
@@ -117,6 +129,7 @@ def completion(rows):
 class Results:
     def __init__(self, res, ver, cfg):
         self.res, self.ver, self.cfg = res, ver, cfg
+        self.level = "committed" if os.path.basename(os.path.normpath(res)).endswith("_committed") else "queue"
         self.rules = {}
         for p in sorted(glob.glob(os.path.join(res, "rules_*.json"))):
             cell = re.sub(r"__\w+$", "", os.path.basename(p)[6:-5])
@@ -126,6 +139,9 @@ class Results:
             cell, name = key.split("|")
             if cell in CELLS:
                 self.rules[cell][name] = rows
+        for p in glob.glob(os.path.join(res, "tradeoff_*.json")):       # noisy rule with a cost term, tuned for h = 1
+            d = self.json(p)
+            self.rules[d["cell"]]["CostAware"] = next(r for r in d["rows"] if float(r["h"]) == 1)["test"]
         self.runs = [self.json(p) for p in sorted(glob.glob(os.path.join(res, "run_*.json")))]
         for r in self.runs:
             r["method"], r["variant"] = f"{r['algo']} {r['action_mode']}", r.get("variant") or ""
@@ -142,6 +158,10 @@ class Results:
     def models(self, cell, method, variant=""):
         return sorted((r for r in self.runs if (r["cell"], r["method"], r["variant"]) == (cell, method, variant)),
                       key=lambda r: r["seed"])
+
+    def lowest(self, cell):
+        """The rule fixed at entry with the lowest mean on the test replications."""
+        return min((n for n in NAMES if n in self.rules[cell]), key=lambda n: arr(self.rules[cell][n]).mean())
 
     def matrix(self, cell, method, variant="", which="best_validation"):
         """Cost of the stable models: seeds x replications."""
@@ -239,9 +259,11 @@ def rules(R, q):
 
 
 def learned(R, q):
-    out = []
+    out, ref = [], REFERENCE[R.level]
     for c in LEARN:
-        base, sq = arr(R.rules[c]["NoisyExpectedDelay"]), arr(R.rules[c]["ShortestQueue"])
+        base, sq, low = arr(R.rules[c][ref]), arr(R.rules[c]["ShortestQueue"]), R.lowest(c)
+        best = arr(R.rules[c][low])
+        q(f"{c}: rule with the lowest mean", (NAMES[low], num(best.mean())))
         means, diffs = [], []
         for m in METHODS:
             k = len(R.models(c, m))
@@ -249,25 +271,36 @@ def learned(R, q):
                 means.append(""), diffs.append("")
                 continue
             x = R.matrix(c, m)
-            d, s = two_way(x - base), two_way(x - sq)
+            d = two_way(x - base)
             means.append(pm(two_way(x)) + ("" if len(x) == k else f" ({len(x)} of {k} models)"))
             t = diff(d)
             if abs(abs(d[0]) - d[1]) < 0.005:          # two decimals would hide the sign of the comparison
                 t = f"{num(d[0], 3, True)} \u00b1 {num(d[1], 3)}" + ("*" if abs(d[0]) > d[1] else "")
             diffs.append(t)
-            q(f"{c}: {m} against the noisy rule, %", (num(100 * d[0] / base.mean(), 1, True), "significant" if abs(d[0]) > d[1] else "not significant"))
-            q(f"{c}: {m} against shortest queue, %", (num(100 * s[0] / sq.mean(), 1, True), "significant" if abs(s[0]) > s[1] else "not significant"))
+            for label, y in ((f"the {NAMES[ref]}", base), ("shortest queue", sq), ("the rule with the lowest mean", best),
+                             ("proportional random", arr(R.rules[c]["ProportionalRandom"]))):
+                e = two_way(x - y)
+                q(f"{c}: {m} against {label}, %", (num(100 * e[0] / y.mean(), 1, True), "significant" if abs(e[0]) > e[1] else "not significant"))
         out.append([*split(c), R.models(c, "PPO flat")[0]["routes"], pm(t_interval(base)), *means, *diffs])
-        a, b = (R.matrix(c, m).mean(1) for m in ("PPO factorised", "PPO flat"))
-        d = welch(a, b)
+        a, b = (R.matrix(c, m) for m in ("PPO factorised", "PPO flat"))
+        k = min(len(a), len(b))
+        d = two_way(a[:k] - b[:k])
         q(f"{c}: factorised minus flat encoding", (diff(d), num(100 * d[0] / b.mean(), 1, True) + "%"))
-    # budget
+    # budget and learning setup
     c = "cn_j10c5d1_load085"
-    base = arr(R.rules[c]["NoisyExpectedDelay"])
+    base = arr(R.rules[c][ref])
     for m in METHODS[:2]:
         a, b = R.matrix(c, m), R.matrix(c, m, "b2400k")
-        q(f"budget: {m}, cost at 600k and 2.4M, excess over the noisy rule %, share of gap closed %",
-          (num(a.mean(), 1), num(b.mean(), 1), num(100 * (b.mean() / base.mean() - 1), 0), num(100 * (a.mean() - b.mean()) / (a.mean() - base.mean()), 0)))
+        q(f"budget: {m}, stable models and cost at 600k and 2.4M, excess over the {NAMES[ref]} %",
+          (len(a), len(b), num(a.mean(), 1), num(b.mean(), 1), num(100 * (a.mean() / base.mean() - 1), 0), num(100 * (b.mean() / base.mean() - 1), 0)))
+        k = min(len(a), len(b))
+        q(f"budget: {m}, 2.4M minus 600k", diff(two_way(b[:k] - a[:k])))
+        q(f"budget: {m}, 2.4M against the {NAMES[ref]}", diff(two_way(b - base)))
+    a, b = R.matrix(c, "PPO factorised"), R.matrix(c, "PPO factorised", "submitted")
+    k = min(len(a), len(b))
+    q("setup: PPO factorised, cost with the first and with the revised setup", (len(b), num(b.mean(), 1), len(a), num(a.mean(), 1)))
+    q("setup: revised minus first", diff(two_way(a[:k] - b[:k])))
+    q("setup: first setup against proportional random", diff(two_way(b - arr(R.rules[c]["ProportionalRandom"]))))
     # model selection
     test = {k: [r["test"][k] for r in R.main] for k in ("best_validation", "best_validation_short", "final")}
     co = {k: np.array([arr(x).mean() for x in v]) for k, v in test.items()}
@@ -281,6 +314,10 @@ def learned(R, q):
             k = r["algo"] if r["algo"] == "DQN" else f"PPO {r['cell']}"
             few[k] = few.get(k, 0) + 1
     q("selection: runs with fewer, by group", few)
+    ok = np.array([completion(a) >= STABLE and completion(b) >= STABLE for a, b in zip(test["best_validation"], test["final"])])
+    q("selection: runs in which the selected and the last model are both stable, last more than 5% worse among them", (int(ok.sum()), int((last[ok] > 5).sum())))
+    ok = np.array([completion(a) >= STABLE and completion(b) >= STABLE for a, b in zip(test["best_validation"], test["best_validation_short"])])
+    q("selection: the same for short validation, and largest advantage of short validation %", (int(ok.sum()), int((short[ok] > 5).sum()), num(short[ok].min(), 1)))
     q("selection: last checkpoint more than 5% worse", (int((last > 5).sum()), {k: sum(1 for r, z in zip(R.main, last) if z > 5 and k in (r["algo"], r["cell"])) for k in ("DQN", c)}))
     q("selection: unstable in the test, by choice", bad)
     q("selection: same checkpoint by short validation", sum(r["best_validation_step"] == r["best_validation_short_step"] for r in R.main))
@@ -288,8 +325,8 @@ def learned(R, q):
     q("selection: best case of short validation, %", num(short.min(), 1))
     q("selection: unstable selected models, lowest completion in a replication",
       [(r["cell"], r["method"], r["seed"], num(min(x["completion_fraction"] for x in r["test"]["best_validation"]), 3)) for r in R.main if completion(r["test"]["best_validation"]) < STABLE])
-    return ["Instance", "Load", "Routes", "Noisy rule", "PPO flat", "PPO factorised", "DQN", "PPO flat \u2212 noisy rule",
-            "PPO factorised \u2212 noisy rule", "DQN \u2212 noisy rule"], out
+    return ["Instance", "Load", "Routes", NAMES[ref].capitalize(), "PPO flat", "PPO factorised", "DQN", "PPO flat \u2212 rule",
+            "PPO factorised \u2212 rule", "DQN \u2212 rule"], out
 
 
 def ablation(R, q):
@@ -325,7 +362,13 @@ def warmup(R, q):
     for s in R.json("warmup_sensitivity_bakery_2x2_load085.json")["summary"]:
         q(f"warm-up check: {s['policy']}, {s['standard_warmup']} minus {s['longer_warmup']}, %",
           f"{num(s['difference_percent'], 1, True)} \u00b1 {num(s['difference_hw_percent'], 1)} (n = {s['replications']})")
+    return ["Instance", "Bottleneck load", "Join the shortest queue (min)", "Capacity-proportional random (min)", "Run length (min)"], out
+
+
+def long_run(R, q):
+    """Counts of the long-run check."""
     L = R.table("long_run")
+    out = []
     f = lambda r: (float(r["adjusted_change"]), float(r["adjusted_hw"]))
     model = lambda r: bool(re.search(r"_s\d+", r["policy"]))
     q("long-run: rows, rules, models, flagged", (len(L), sum(not model(r) for r in L), sum(map(model, L)), sum(r["late_growth"] == "True" for r in L)))
@@ -333,8 +376,16 @@ def warmup(R, q):
         q(f"long-run: {name}, number, range of the adjusted change, intervals excluding zero",
           (len(x), num(min(f(r)[0] for r in x)), num(max(f(r)[0] for r in x)), sum(abs(f(r)[0]) > f(r)[1] for r in x)))
     q("long-run: bakery 0.95, rules", [(r["policy"], num(f(r)[0]), num(f(r)[1])) for r in L if r["cell"] == "bakery_2x2_load095"])
-    q("long-run: above 0.10", [(r["cell"], r["policy"], *map(num, f(r)), r["completion_fraction"]) for r in L if f(r)[0] > 0.10])
-    return ["Instance", "Bottleneck load", "Join the shortest queue (min)", "Capacity-proportional random (min)", "Run length (min)"], out
+    for load in ("070", "085", "095"):
+        for kind, x in (("rules", [r for r in L if not model(r) and r["cell"].endswith(load)]), ("models", [r for r in L if model(r) and r["cell"].endswith(load)])):
+            if x:
+                h = [f(r)[1] for r in x]
+                out.append([f"0.{load[1:]}", kind, len(x), sum(r["late_growth"] == "True" for r in x), sum(sum(f(r)) > 0.10 for r in x),
+                            num(float(np.median(h))), num(max(h)), sum(float(r["completion_fraction"]) < STABLE for r in x)])
+    q("long-run: flagged", [(r["cell"], r["policy"], *map(num, f(r)), r["completion_fraction"]) for r in L if r["late_growth"] == "True"])
+    q("long-run: above 0.10 or incomplete", [(r["cell"], r["policy"], *map(num, f(r)), r["completion_fraction"]) for r in L
+                                             if f(r)[0] > 0.10 or float(r["completion_fraction"]) < STABLE])
+    return ["Load", "Kind", "Checked", "Flagged", "Interval reaches above 10%", "Median half-width", "Largest half-width", "Completion below 99.5%"], out
 
 
 def sizes(R, q):
@@ -436,39 +487,119 @@ def diagnostics(R, q):
             "Agreement, PPO factorised", "Entropy, PPO flat", "Entropy, PPO factorised"], out
 
 
+def levels(Q, C, q):
+    """Tables that compare the two information levels."""
+    rules_out, learned_out = [], []
+    for c in CELLS:
+        a = {n: arr(Q.rules[c][n]) for n in ("ShortestQueue", "NoisyExpectedDelay", "GeneticProgramming", "PerStageShortestQueue", "PerStageShortestExpectedDelay")}
+        b = {n: arr(C.rules[c][n]) for n in ("ShortestQueue", "ShortestExpectedDelay", "NoisyExpectedDelay", "TunedComposite", "GeneticProgramming")}
+        theta = {l: next(float(r["noise_parameter"]) for r in R.table("searched") if r["cell"] == c) for l, R in (("q", Q), ("c", C))}
+        sed, noisy, ref = b["ShortestExpectedDelay"], a["NoisyExpectedDelay"], a["PerStageShortestQueue"]
+        d = pct(t_interval(sed - noisy), noisy.mean())
+        g = pct(t_interval(sed - ref), ref.mean())
+        h = pct(t_interval(noisy - ref), ref.mean())
+        star = lambda v: f"{num(v[0], 1, True)} \u00b1 {num(v[1], 1)}" + ("*" if abs(v[0]) > v[1] else "")
+        rules_out.append([*split(c), num(a["ShortestQueue"].mean()), f"{num(noisy.mean())} ({theta['q']:g})", num(a["GeneticProgramming"].mean()),
+                          num(sed.mean()), num(b["TunedComposite"].mean()), num(b["GeneticProgramming"].mean()), star(d), num(ref.mean()), star(h), star(g)])
+        q(f"{c}: theta with committed jobs, and noisy minus shortest expected delay there", (theta["c"], diff(t_interval(b["NoisyExpectedDelay"] - sed))))
+        q(f"{c}: per-stage shortest expected delay, and entry rule with committed jobs against it, %",
+          (num(a["PerStageShortestExpectedDelay"].mean()), star(pct(t_interval(sed - a["PerStageShortestExpectedDelay"]), a["PerStageShortestExpectedDelay"].mean()))))
+        z = arr(Q.rules[c]["ShortestExpectedDelay"])
+        q(f"{c}: shortest expected delay, committed against queue, %", star(pct(t_interval(sed - z), z.mean())))
+        lt = [arr(x, "lead_time").mean() for x in (Q.rules[c]["NoisyExpectedDelay"], C.rules[c]["ShortestExpectedDelay"], Q.rules[c]["PerStageShortestQueue"])]
+        q(f"{c}: lead time of the noisy rule, of the rule with committed jobs, of the per-stage reference", [num(x, 0) for x in lt])
+        spread = [b[n].mean() for n in b if n != "ShortestQueue"]
+        q(f"{c}: rules with committed jobs except shortest queue, spread %", num(100 * (max(spread) / min(spread) - 1), 1))
+        q(f"{c}: committed, searched rules minus shortest expected delay, %",
+          {n: star(pct(t_interval(b[n] - sed), sed.mean())) for n in ("NoisyExpectedDelay", "TunedComposite", "GeneticProgramming")})
+    for c in LEARN:
+        row = [*split(c), Q.models(c, "PPO flat")[0]["routes"]]
+        for R in (Q, C):
+            y = arr(R.rules[c][REFERENCE[R.level]])
+            for m in METHODS:
+                x = R.matrix(c, m)
+                if not len(x):
+                    row.append("")
+                    continue
+                d = pct(two_way(x - y), y.mean())
+                k = len(R.models(c, m))
+                near = abs(abs(d[0]) - d[1]) < 0.05
+                row.append(f"{num(d[0], 1, True)} \u00b1 {num(d[1], 1)}" + ("*" if abs(d[0]) > d[1] else "") + (f" [{len(x)}]" if len(x) < k else ""))
+                if near:
+                    q(f"{c}, {R.level}: {m}, close to the limit", tuple(num(z, 3, True) for z in d))
+        learned_out.append(row)
+        for m in METHODS:
+            x, y = C.matrix(c, m), Q.matrix(c, m)
+            if len(x) and len(y):
+                k = min(len(x), len(y))
+                d = pct(two_way(x[:k] - y[:k]), y.mean())
+                q(f"{c}: {m}, committed against queue, %", (num(d[0], 1, True), num(d[1], 1), "significant" if abs(d[0]) > d[1] else "not significant"))
+    g = {}
+    for R in (Q, C):
+        for r in R.json("greedy_eval.json"):
+            g.setdefault((R.level, r["model"]), []).append(r)
+        bad = [m for (l, m), x in g.items() if l == R.level and completion(x) < STABLE]
+        q(f"{R.level}: models unstable with the most likely action", (len(bad), sorted({m.split("_PPO")[0] for m in bad})))
+    for c in LEARN:                                    # the most likely action with committed jobs, against the rule
+        for m in METHODS[:2]:
+            x = [arr(g["committed", f"{c}_{m.replace(' ', '_')}_s{r['seed']}"]) for r in C.models(c, m)
+                 if completion(g["committed", f"{c}_{m.replace(' ', '_')}_s{r['seed']}"]) >= STABLE]
+            y = arr(C.rules[c]["ShortestExpectedDelay"])
+            d = pct(two_way(np.array(x) - y), y.mean())
+            q(f"{c}, committed: {m} with the most likely action against shortest expected delay, %",
+              (len(x), num(d[0], 1, True), num(d[1], 1), "significant" if abs(d[0]) > d[1] else "not significant"))
+    return {"rules_by_level": (["Instance", "Load", "Shortest queue", "Noisy rule (\u03b8)", "Evolved rule", "Shortest expected delay, committed",
+                                "Composite rule, committed", "Evolved rule, committed", "Shortest expected delay, committed, against the noisy rule (%)",
+                                "Shortest queue at each stage", "Noisy rule above it (%)", "Shortest expected delay, committed, above it (%)"], rules_out),
+            "learned_by_level": (["Instance", "Load", "Routes"] + [f"{m}, {l}" for l in ("queue", "committed") for m in METHODS], learned_out)}
+
+
 TABLES = {"verification": verification, "unstable_rules": unstable_rules, "rules": rules, "learned_policies": learned,
-          "training_protocol": ablation, "warm_up": warmup, "instance_sizes": sizes, "holding_cost": holding,
+          "training_protocol": ablation, "warm_up": warmup, "long_run": long_run, "instance_sizes": sizes, "holding_cost": holding,
           "most_likely_action": greedy, "policy_diagnostics": diagnostics}
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--results", default=os.path.join(HERE, "steady_out"))
-    ap.add_argument("--verification", default=os.path.join(HERE, "verification_out"))
-    ap.add_argument("--configs", default=os.path.join(HERE, os.pardir, "configs"))
-    ap.add_argument("--out", default=None, help="default: <results>/paper")
-    a = ap.parse_args()
-    out = a.out or os.path.join(a.results, "paper")
+def write(out, tables, quoted):
     os.makedirs(out, exist_ok=True)
-    R = Results(os.path.abspath(a.results), a.verification, a.configs)
-    quoted = []
-    skip = [] if any(r["variant"] == "ablA" for r in R.runs) else ["training_protocol"]
-    skip += [] if os.path.exists(os.path.join(R.res, "warmup_sensitivity_bakery_2x2_load085.json")) else ["warm_up"]
-    for name, f in TABLES.items():
-        if name in skip:                       # studies run once, at the level "queue"
-            continue
-        head, rows = f(R, lambda k, v, n=name: quoted.append([n, k, v]))
+    for name, (head, rows) in tables.items():
         with open(os.path.join(out, name + ".csv"), "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh, lineterminator="\n")
             w.writerow(head)
             w.writerows(rows)
-        print(f"{name:20s} {len(rows):3d} rows")
-    quoted.append(["learned_policies", "two_way(): times the fallback variance was used", two_way.fallbacks])
+        print(f"  {name:20s} {len(rows):3d} rows")
     with open(os.path.join(out, "quoted_figures.csv"), "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["table", "figure", "value"])
         w.writerows(quoted)
-    print(f"{'quoted_figures':20s} {len(quoted):3d} rows -> {out}")
+    print(f"  {'quoted_figures':20s} {len(quoted):3d} rows -> {out}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--queue", default=os.path.join(HERE, "steady_out"))
+    ap.add_argument("--committed", default=os.path.join(HERE, "steady_out_committed"))
+    ap.add_argument("--verification", default=os.path.join(HERE, "verification_out"))
+    ap.add_argument("--configs", default=os.path.join(HERE, os.pardir, "configs"))
+    ap.add_argument("--out", default=os.path.join(HERE, "paper"), help="folder for the tables that compare the levels")
+    a = ap.parse_args()
+    loaded = []
+    for folder in (a.queue, a.committed):
+        R, quoted, tables = Results(os.path.abspath(folder), os.path.abspath(a.verification), os.path.abspath(a.configs)), [], {}
+        two_way.fallbacks = 0
+        for name, f in TABLES.items():
+            if R.level == "committed" and name in ("training_protocol", "warm_up", "verification", "instance_sizes"):
+                continue                               # not tied to a level, or run once at the level "queue"
+            tables[name] = f(R, lambda k, v, n=name: quoted.append([n, k, v]))
+        quoted.append(["learned_policies", "two_way(): times the fallback variance was used", two_way.fallbacks])
+        print(R.level)
+        write(os.path.join(R.res, "paper"), tables, quoted)
+        loaded.append(R)
+    quoted = []
+    two_way.fallbacks = 0
+    tables = levels(*loaded, lambda k, v: quoted.append(["levels", k, v]))
+    quoted.append(["levels", "two_way(): times the fallback variance was used", two_way.fallbacks])
+    print("both levels")
+    write(a.out, tables, quoted)
 
 
 if __name__ == "__main__":
