@@ -110,6 +110,7 @@ Alrashdan KR. Routing under machine breakdowns: a benchmark of dispatching rules
     env.py, baselines.py      simulator and simple rules (default behaviour as published)
     configs/grid/             instances at controlled loads
     revision_experiments/     experiments, verification, tests, result files and the table script
+    docs/                     a page that runs the benchmark in a web browser (see docs/README.md)
     app.py, train.py, evaluate.py, calibrate.py   earlier version (dashboard and single-shift experiments)
 
 ## Earlier version

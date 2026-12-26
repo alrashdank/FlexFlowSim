@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlexFlowSim live benchmark</title>
+<meta name="description" content="Run a routing policy on a hybrid flow shop in your browser, with the simulator, seeds and test protocol of the FlexFlowSim benchmark, and compare it with the reference results.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23F2C230'/%3E%3Cpath d='M3 4h3v8H3zM7 6h3v6H7zM11 9h2v3h-2z' fill='%2316201D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: the colours of a machine shop. Housing grey for the page, ink for text, steel for
+   stored results, and signal yellow for one thing only: the visitor's own run.
+   Layout: set-up on the left, the line and its results on the right; one column on a phone. */
+:root {
+  --paper: #ECEFEB; --panel: #F8F9F6; --ink: #16201D; --ink-2: #4B5854; --rule: #C6CDC7;
+  --steel: #7A8882; --band: #DDE2DC; --hi: #F2C230; --hi-ink: #16201D; --good: #1F6B45; --bad: #B3261E;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121816; --panel: #1A2220; --ink: #E7ECE8; --ink-2: #A9B5B0; --rule: #34413C;
+    --steel: #8B9A94; --band: #232D2A; --good: #7BCB9B; --bad: #F28B80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121816; --panel: #1A2220; --ink: #E7ECE8; --ink-2: #A9B5B0; --rule: #34413C;
+  --steel: #8B9A94; --band: #232D2A; --good: #7BCB9B; --bad: #F28B80; color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--body); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: 2.6rem; letter-spacing: 0.01em; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: 0.18em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+.num { font-family: var(--display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.quiet { color: var(--ink-2); }
+.small { font-size: 0.9rem; }
+[hidden] { display: none !important; }
+
+/* top */
+.top { display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: flex-end; justify-content: space-between; padding: 28px 0 22px; }
+.top .lede { max-width: 62ch; margin-top: 8px; color: var(--ink-2); }
+.engine { font-size: 0.9rem; color: var(--ink-2); max-width: 36ch; padding-left: 12px; border-left: 3px solid var(--rule); }
+.engine[data-state="ready"] { border-left-color: var(--good); }
+.engine[data-state="failed"] { border-left-color: var(--bad); }
+
+/* bench */
+.bench { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; padding-bottom: 40px; }
+.setup { display: grid; gap: 18px; padding: 18px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; }
+@media (min-width: 861px) and (min-height: 980px) { .setup { position: sticky; top: 12px; } }
+.field { display: grid; gap: 6px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.field > label, .field > legend { font-weight: 600; padding: 0; }
+.field .hint { font-size: 0.85rem; color: var(--ink-2); }
+select, input[type="text"] { width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--steel); border-radius: 3px; padding: 8px 10px; }
+.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice label { position: relative; flex: 1 1 auto; }
+.choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice span { display: block; text-align: center; padding: 7px 10px; border: 1px solid var(--steel); border-radius: 3px; background: var(--paper); font-variant-numeric: tabular-nums; }
+.choice input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.choice input:disabled + span { opacity: 0.4; }
+.choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.choice.stack { flex-direction: column; }
+.choice.stack span { text-align: left; }
+.run { font: 600 1.05rem var(--body); color: var(--hi-ink); background: var(--hi); border: 2px solid var(--hi-ink); border-radius: 3px; padding: 11px 14px; cursor: pointer; }
+.run:disabled { background: var(--band); color: var(--ink-2); border-color: var(--steel); cursor: default; }
+.progress { height: 6px; background: var(--band); border-radius: 3px; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.2s; }
+.message { font-size: 0.9rem; }
+.message[data-kind="error"] { color: var(--bad); font-weight: 500; }
+
+/* work */
+.work { display: grid; gap: 30px; min-width: 0; }
+.work > section { min-width: 0; }
+.head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.shown { background: var(--hi); color: var(--hi-ink); padding: 1px 6px; border-radius: 2px; font-weight: 500; }
+
+/* the line */
+.line { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; }
+.stage { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.stage > b { font: 600 0.95rem var(--display); color: var(--ink-2); }
+.machine { min-width: 0; border: 1px solid var(--steel); border-radius: 3px; background: var(--paper); padding: 6px 7px 7px; display: grid; gap: 4px; }
+.machine .plate { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 6px; font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.machine .plate b { color: var(--ink); font-weight: 600; }
+.machine .jobs { display: flex; align-items: center; gap: 6px; min-height: 18px; }
+.machine .pips { display: flex; flex-wrap: wrap; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.pip { width: 7px; height: 12px; border-radius: 1px; background: var(--steel); }
+.pip.serving { background: var(--ink); }
+.pip.coming { background: transparent; border: 1.5px solid var(--steel); }
+.machine .count { font: 600 1rem var(--display); font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: right; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 0.85rem; color: var(--ink-2); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.replay { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 12px; }
+.replay button { font: 600 0.95rem var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--ink); border-radius: 3px; padding: 6px 14px; cursor: pointer; min-width: 5.5em; }
+.replay input[type="range"] { flex: 1 1 200px; min-width: 0; accent-color: var(--ink); }
+.replay output { font-size: 0.9rem; color: var(--ink-2); font-variant-numeric: tabular-nums; flex: 1 1 100%; }
+
+/* figures */
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.figures > div { padding: 12px 14px 12px 0; }
+.figures > div + div { padding-left: 14px; border-left: 1px solid var(--rule); }
+.figures dt { font-size: 0.9rem; color: var(--ink-2); }
+.figures dd { margin: 2px 0 0; font: 600 2rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.figures dd small { font: 500 0.95rem var(--body); color: var(--ink-2); margin-left: 4px; }
+.verdict { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 2px 10px 2px 8px; border-radius: 3px; border: 1.5px solid currentColor; }
+.chip[data-state="stable"] { color: var(--good); }
+.chip[data-state="unstable"] { color: var(--bad); }
+.chip svg { width: 14px; height: 14px; }
+
+/* ranking */
+.rank { display: grid; gap: 2px; }
+.rank .row { display: grid; grid-template-columns: minmax(0, 17rem) minmax(80px, 1fr) 7.5rem; gap: 12px; align-items: center; padding: 5px 8px; border-radius: 2px; }
+.rank .row.own { background: var(--hi); color: var(--hi-ink); font-weight: 600; }
+.rank .row.own .quiet { color: var(--hi-ink); }
+.rank .name { min-width: 0; }
+.rank .name small { display: block; font-size: 0.8rem; color: var(--ink-2); font-weight: 400; }
+.rank .track { position: relative; height: 18px; }
+.rank .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--rule); }
+.rank .row.own .track::before { border-top-color: var(--hi-ink); opacity: 0.35; }
+.rank .whisker { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--steel); }
+.rank .dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--steel); box-shadow: 0 0 0 2px var(--paper); }
+.rank .row.own .whisker { background: var(--hi-ink); }
+.rank .row.own .dot { background: var(--hi-ink); box-shadow: 0 0 0 2px var(--hi); }
+.rank .value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rank .value small { color: var(--ink-2); font-size: 0.8rem; }
+.rank .unranked { grid-column: 2 / -1; font-size: 0.9rem; font-weight: 500; }
+.rank .row.own .value small { color: var(--hi-ink); }
+.axis { display: grid; grid-template-columns: minmax(0, 17rem) minmax(80px, 1fr) 7.5rem; gap: 12px; padding: 0 8px; font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.axis div { display: flex; justify-content: space-between; grid-column: 2; }
+.note { margin-top: 10px; font-size: 0.9rem; color: var(--ink-2); max-width: 75ch; }
+
+/* run chart */
+.chart { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px 6px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 400 12px var(--body); fill: var(--ink-2); }
+.chart .band { fill: var(--band); }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .path { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.chart .cursor { stroke: var(--hi-ink); stroke-width: 2; }
+.chart .cursor-bg { stroke: var(--hi); stroke-width: 6; }
+
+/* session */
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th.n, td.n { white-space: nowrap; }
+th { font-weight: 600; color: var(--ink-2); font-size: 0.85rem; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* about */
+.about { border-top: 2px solid var(--ink); padding: 26px 0 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 36px; }
+.about p, .about li { color: var(--ink-2); font-size: 0.95rem; }
+.about ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.about h3 { margin-bottom: 8px; }
+.foot { grid-column: 1 / -1; font-size: 0.9rem; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 6px 22px; }
+
+@media (max-width: 860px) {
+  h1 { font-size: 2.1rem; }
+  .bench { grid-template-columns: minmax(0, 1fr); }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .figures > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .rank .row, .axis { grid-template-columns: minmax(0, 1fr) 6.5rem; }
+  .rank .name { grid-column: 1 / -1; }
+  .rank .unranked { grid-column: 1 / -1; }
+  .axis div { grid-column: 1; }
+  .about { grid-template-columns: minmax(0, 1fr); }
+  .line { gap: 5px; padding: 10px 8px; }
+  .machine { padding: 5px; }
+  .machine .plate .cost { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>FlexFlowSim</h1>
+    <p class="lede">Run a routing policy on a hybrid flow shop in your browser, with the simulator, the random seeds and the test protocol of the benchmark, and see it against the reference results.</p>
+  </div>
+  <p class="engine" id="engine" role="status" data-state="loading">Python is loading. The reference results below are ready now.</p>
+</header>
+
+<main class="bench">
+
+  <form class="setup" id="setup" autocomplete="off">
+    <h2>Set up a run</h2>
+
+    <div class="field">
+      <label for="line">Line</label>
+      <select id="line"></select>
+      <p class="hint" id="line-hint"></p>
+    </div>
+
+    <fieldset class="field">
+      <legend>Load of the bottleneck stage</legend>
+      <div class="choice" id="load"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>The controller sees</legend>
+      <div class="choice stack">
+        <label><input type="radio" name="information" id="information-queue" value="queue"><span>Queue lengths</span></label>
+        <label><input type="radio" name="information" id="information-committed" value="committed" checked><span>Queue lengths and committed jobs</span></label>
+      </div>
+      <p class="hint">Committed jobs are already routed to a machine but have not reached it yet.</p>
+    </fieldset>
+
+    <div class="field">
+      <label for="policy">Policy</label>
+      <select id="policy"></select>
+      <p class="hint" id="policy-hint"></p>
+    </div>
+
+    <div class="field" id="own-field" hidden>
+      <label for="own">Your rule</label>
+      <input type="text" id="own" value="(n + 1) * m" spellcheck="false">
+      <p class="hint">At each stage the job joins the machine with the smallest value. <b>n</b> jobs at the machine, <b>m</b> its mean service time, <b>c</b> its cost per minute, <b>s</b> the position of the stage from 0 to 1, <b>e</b> a random number with mean 1. You can use + − * / ** and min(a, b), max(a, b), sqrt(a).</p>
+    </div>
+
+    <fieldset class="field">
+      <legend>Replications</legend>
+      <div class="choice">
+        <label><input type="radio" name="reps" id="reps-1" value="1"><span>1</span></label>
+        <label><input type="radio" name="reps" id="reps-3" value="3" checked><span>3</span></label>
+        <label><input type="radio" name="reps" id="reps-10" value="10"><span>10</span></label>
+      </div>
+      <p class="hint">The benchmark uses 10. Each one simulates <span id="minutes">29,000</span> minutes of the line.</p>
+    </fieldset>
+
+    <button class="run" id="run" type="submit" disabled>Run this policy</button>
+    <div class="progress" id="progress" hidden><i></i></div>
+    <p class="message" id="message" role="status"></p>
+  </form>
+
+  <div class="work">
+
+    <section aria-labelledby="h-line">
+      <div class="head">
+        <h2 id="h-line">The line</h2>
+        <p class="small quiet" id="line-caption"></p>
+      </div>
+      <div class="line" id="line-view"></div>
+      <div class="key">
+        <span><i class="pip serving"></i> in service</span>
+        <span><i class="pip"></i> waiting</span>
+        <span id="key-coming"><i class="pip coming"></i> committed, on the way</span>
+      </div>
+      <div class="replay" id="replay" hidden>
+        <button type="button" id="play">Play</button>
+        <input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Position in the run">
+        <output id="clock" for="scrub"></output>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-result">
+      <div class="head">
+        <h2 id="h-result">Result</h2>
+        <p class="small" id="result-caption"></p>
+      </div>
+      <dl class="figures" id="figures">
+        <div><dt>Total cost per minute</dt><dd id="f-cost"></dd></div>
+        <div><dt>Lead time, minutes</dt><dd id="f-lead"></dd></div>
+        <div><dt>Jobs in the line</dt><dd id="f-wip"></dd></div>
+        <div><dt>Jobs completed</dt><dd id="f-done"></dd></div>
+      </dl>
+      <div class="verdict" id="verdict"></div>
+    </section>
+
+    <section aria-labelledby="h-rank">
+      <div class="head">
+        <h2 id="h-rank">Against the reference results</h2>
+        <p class="small quiet">Total cost per minute, lower is better. Bars show the 95% interval.</p>
+      </div>
+      <div class="rank" id="rank"></div>
+      <div class="axis" id="axis"></div>
+      <p class="note" id="rank-note"></p>
+    </section>
+
+    <section aria-labelledby="h-wip" id="wip-section" hidden>
+      <div class="head">
+        <h2 id="h-wip">Jobs in the line over the run</h2>
+        <p class="small quiet">First replication. Only the measured window counts.</p>
+      </div>
+      <div class="chart"><svg id="wip" viewBox="0 0 760 220" role="img" aria-label="Number of jobs in the line over the simulated time"></svg></div>
+    </section>
+
+    <section aria-labelledby="h-session" id="session-section" hidden>
+      <div class="head"><h2 id="h-session">Your runs</h2></div>
+      <div class="table">
+        <table>
+          <thead><tr><th>Line</th><th>Load</th><th>Sees</th><th>Policy</th><th class="n">Runs</th><th class="n">Cost per minute</th><th class="n">Lead time</th><th>Steady state</th></tr></thead>
+          <tbody id="session"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<section class="about">
+  <div>
+    <h3>What runs here</h3>
+    <p>The page loads Python into your browser and executes the simulator files of the repository unchanged. Nothing is sent to a server. A run uses the random seeds of the reference results, so a rule run with 10 replications gives the stored value exactly.</p>
+  </div>
+  <div>
+    <h3>The test</h3>
+    <ul>
+      <li>Warm-up of 6,000 minutes, measured window of 20,000, cool-down of 3,000. At a load of 0.95 the warm-up is 30,000.</li>
+      <li>Cost is the operating cost plus a holding cost of 1 per job in the line per minute.</li>
+      <li>A policy has a steady state when at least 99.5% of the jobs are completed and no machine is offered more work than it can do.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Limits</h3>
+    <ul>
+      <li>One job type, Poisson arrivals, no setups and no breakdowns. The route of a job is fixed when it enters.</li>
+      <li>The largest line has five stages and 15 machines. No line has been validated against a real plant.</li>
+      <li>Learned policies (PPO, DQN) appear as stored results. They cannot be run here yet.</li>
+    </ul>
+  </div>
+  <p class="foot">
+    <span>FlexFlowSim, MIT licence, Khaled R. Alrashdan</span>
+    <a href="https://github.com/alrashdank/FlexFlowSim/tree/simulation-revision">Code, result files and how to cite</a>
+    <span id="versions"></span>
+  </p>
+</section>
+
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

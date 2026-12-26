@@ -42,3 +42,6 @@ jobs:
 
       - name: Benchmark entry point
         run: python benchmark.py --cell electronics_2x3x2_load085 --policy ShortestExpectedDelay --information committed
+
+      - name: Files of the page are built from this commit
+        run: python docs/build.py --check
